@@ -1,3 +1,4 @@
+export * from "./auth.service.js";
 export * from "./gemini.service.js";
 export * from "./chatbot.service.js";
 export * from "./service.service.js";

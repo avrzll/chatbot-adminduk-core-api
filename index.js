@@ -1,6 +1,19 @@
+function readOptionValue(argv, index, optionName, allowDashPrefix = false) {
+  const val = argv[index + 1];
+  if (val === undefined || val === "" || (!allowDashPrefix && val.startsWith("-"))) {
+    console.error(`Error: Opsi ${optionName} membutuhkan nilai (contoh: --help untuk panduan).`);
+    process.exit(1);
+  }
+  return val;
+}
+
 function parseCliArgs(argv) {
   const result = {
     port: null,
+    username: null,
+    password: null,
+    name: null,
+    noServer: false,
     help: false,
   };
 
@@ -12,13 +25,13 @@ function parseCliArgs(argv) {
       continue;
     }
 
+    if (arg === "--no-server") {
+      result.noServer = true;
+      continue;
+    }
+
     if (arg === "--port" || arg === "-p") {
-      const val = argv[i + 1];
-      if (!val || val.startsWith("-")) {
-        console.error(`Error: Opsi ${arg} membutuhkan nilai angka port (contoh: ${arg} 8080).`);
-        process.exit(1);
-      }
-      result.port = val;
+      result.port = readOptionValue(argv, i, arg);
       i++;
       continue;
     }
@@ -30,6 +43,54 @@ function parseCliArgs(argv) {
         process.exit(1);
       }
       result.port = val;
+      continue;
+    }
+
+    if (arg === "--username" || arg === "-u") {
+      result.username = readOptionValue(argv, i, arg);
+      i++;
+      continue;
+    }
+
+    if (arg.startsWith("--username=") || arg.startsWith("-u=")) {
+      const val = arg.split("=").slice(1).join("=");
+      if (!val) {
+        console.error("Error: Nilai username tidak boleh kosong (contoh: --username=admin).");
+        process.exit(1);
+      }
+      result.username = val;
+      continue;
+    }
+
+    if (arg === "--password" || arg === "--pw") {
+      result.password = readOptionValue(argv, i, arg, true);
+      i++;
+      continue;
+    }
+
+    if (arg.startsWith("--password=") || arg.startsWith("--pw=")) {
+      const val = arg.split("=").slice(1).join("=");
+      if (!val) {
+        console.error("Error: Nilai password tidak boleh kosong (contoh: --pw=rahasia123).");
+        process.exit(1);
+      }
+      result.password = val;
+      continue;
+    }
+
+    if (arg === "--name" || arg === "-n") {
+      result.name = readOptionValue(argv, i, arg);
+      i++;
+      continue;
+    }
+
+    if (arg.startsWith("--name=") || arg.startsWith("-n=")) {
+      const val = arg.split("=").slice(1).join("=");
+      if (!val) {
+        console.error("Error: Nilai nama admin tidak boleh kosong (contoh: --name=\"Admin Utama\").");
+        process.exit(1);
+      }
+      result.name = val;
       continue;
     }
 
@@ -74,18 +135,40 @@ Penggunaan:
   npm start -- [opsi]
   npm run dev -- [opsi]
 
-Opsi:
-  -p, --port <angka>   Menentukan port server (menggantikan nilai PORT di .env, default: 9642)
-  -h, --help           Menampilkan panduan penggunaan ini
+Opsi Port:
+  -p, --port <angka>       Menentukan port server (menggantikan PORT di .env, default: 9642)
+
+Opsi Akun Admin:
+  -u, --username <teks>    Username admin yang dibuat/diubah (default jika kosong: admin)
+  --pw, --password <teks>  Buat akun baru jika belum ada, atau ganti password jika sudah ada
+  -n, --name <teks>        Nama tampilan admin (opsional, contoh: "Admin Utama")
+  --no-server              Hanya buat/ubah akun admin lalu keluar tanpa menyalakan server
+
+Lainnya:
+  -h, --help               Menampilkan panduan penggunaan ini
 
 Contoh:
   node index.js --port 8080
-  node index.js -p 8080
-  node index.js --port=8080
-  node index.js 8080
-  npm start -- --port 8080
+  node index.js --pw rahasia123
+  node index.js --username admin --pw rahasia123
+  node index.js -u petugas1 --pw rahasia123 --name "Petugas Dukcapil" --no-server
+  npm start -- --port 8080 --pw rahasia123
 `);
   process.exit(0);
+}
+
+if ((cliArgs.username !== null || cliArgs.name !== null) && cliArgs.password === null) {
+  console.error(
+    "Error: Untuk membuat akun atau mengganti password, sertakan --password <teks> (atau --pw <teks>)."
+  );
+  process.exit(1);
+}
+
+if (cliArgs.noServer && cliArgs.password === null) {
+  console.error(
+    "Error: Opsi --no-server hanya digunakan bersama --password / --pw untuk membuat atau mengubah akun."
+  );
+  process.exit(1);
 }
 
 const validatedCliPort = cliArgs.port !== null ? parseValidPort(cliArgs.port, "argumen CLI") : null;
@@ -103,10 +186,33 @@ const PORT =
 
 config.server.port = PORT;
 
-const [{ default: app }, { logger }] = await Promise.all([
-  import("./src/app.js"),
-  import("./src/utils/index.js"),
-]);
+const { logger } = await import("./src/utils/index.js");
+
+if (cliArgs.password !== null) {
+  try {
+    const { upsertAdminAccount } = await import("./src/services/auth.service.js");
+    const result = await upsertAdminAccount({
+      username: cliArgs.username || "admin",
+      password: cliArgs.password,
+      adminName: cliArgs.name,
+    });
+
+    if (result.action === "created") {
+      logger.info(`Akun admin baru "${result.username}" (${result.adminName}) berhasil dibuat`);
+    } else {
+      logger.info(`Password akun admin "${result.username}" berhasil diperbarui`);
+    }
+
+    if (cliArgs.noServer) {
+      process.exit(0);
+    }
+  } catch (err) {
+    logger.error(`Gagal memproses akun admin: ${err.message}`);
+    process.exit(1);
+  }
+}
+
+const { default: app } = await import("./src/app.js");
 
 app.listen(PORT, () => {
   logger.info(`Server running at: http://localhost:${PORT}`);

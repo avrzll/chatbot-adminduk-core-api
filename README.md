@@ -51,29 +51,46 @@ Sebelum menjalankan aplikasi (baik di laptop/PC maupun di VPS), pastikan softwar
 
 ---
 
-## Opsi Mengubah Port Saat Start (Selain dari `.env`)
+## Opsi Argumen CLI Saat Start (Port, Buat Akun, & Ganti Password)
 
-Secara default, aplikasi membaca port dari variabel `PORT` di file `.env` (atau memakai port `9642` jika `PORT` tidak diisi).  
-Anda juga bisa langsung mengganti port melalui **argumen/opsi CLI** saat menyalakan server tanpa perlu mengedit file `.env`:
+Anda bisa mengatur **port server**, **membuat akun admin baru**, maupun **mengganti password admin** langsung melalui argumen saat menjalankan aplikasi — tanpa perlu mengedit `.env` atau menyentuh database secara manual.
 
+### 1. Opsi Mengubah Port
 | Opsi / Argumen | Keterangan | Contoh |
 | :--- | :--- | :--- |
 | `-p <angka>` | Mengatur port server | `node index.js -p 8080` |
 | `--port <angka>` | Mengatur port server | `node index.js --port 8080` |
 | `--port=<angka>` / `-p=<angka>` | Format dengan tanda `=` | `node index.js --port=8080` |
 | `<angka>` (argumen langsung) | Menulis angka port langsung | `node index.js 8080` |
-| `-h`, `--help` | Menampilkan panduan opsi CLI | `node index.js --help` |
 
 **Urutan prioritas port yang dipakai:**
 1. **Argumen CLI** saat start *(prioritas paling tinggi)*
 2. **`PORT` di file `.env`**
 3. **Default `9642`**
 
-Contoh penggunaan dengan `npm`:
+### 2. Opsi Buat Akun & Ganti Password Admin
+| Opsi | Keterangan | Contoh |
+| :--- | :--- | :--- |
+| `-u`, `--username <teks>` | Username admin yang ingin dibuat atau diubah *(default: `admin`)* | `--username admin` |
+| `--pw`, `--password <teks>` | Password baru. Jika username belum ada, **otomatis buat akun baru**; jika sudah ada, **otomatis ganti password** | `--pw rahasia123` |
+| `-n`, `--name <teks>` | Nama lengkap/tampilan admin *(opsional)* | `--name "Admin Utama"` |
+| `--no-server` | Hanya membuat/mengubah akun admin di database lalu keluar tanpa menyalakan server | `--no-server` |
+| `-h`, `--help` | Menampilkan panduan seluruh opsi CLI | `node index.js --help` |
+
+**Contoh penggunaan:**
 ```bash
-# Tambahkan "--" sebelum opsi jika menjalankan lewat npm
+# Jalankan di port 8080 sekaligus buat akun "admin" (atau ganti passwordnya)
+node index.js --port 8080 --username admin --pw rahasia123
+
+# Ganti password akun "admin" saja lalu keluar (tanpa menyalakan server)
+node index.js --pw passwordBaru123 --no-server
+
+# Buat akun petugas baru dengan nama tampilan khusus
+node index.js -u petugas1 --pw rahasia456 -n "Petugas Dukcapil" --no-server
+
+# Jika menjalankan lewat npm, tambahkan "--" sebelum opsi CLI
 npm start -- --port 8080
-npm run dev -- --port 8080
+npm run dev -- --port 8080 --pw rahasia123
 ```
 
 ---
@@ -131,24 +148,11 @@ CREATE TABLE IF NOT EXISTS chat_history (
 );
 ```
 
-3. **Buat akun admin pertama** untuk login ke Dashboard.  
-   Password harus di-enkripsi (*hash*) dengan `bcryptjs`. Jalankan perintah berikut di folder proyek untuk membuat hash password (ganti `admin123` dengan password pilihan Anda):
-
-   ```bash
-   node -e "import('bcryptjs').then(async ({ default: b }) => console.log(await b.hash('admin123', 10)))"
-   ```
-
-   Salin hasil teks hash yang muncul (dimulai dengan `$2a$10$...` atau `$2b$10$...`), lalu masukkan ke tabel `admin`:
-
-   ```sql
-   USE db_chatbot_adminduk;
-   INSERT INTO admin (admin_name, username, password)
-   VALUES ('Admin SICAKEP', 'admin', 'TEMPEL_HASIL_HASH_DI_SINI');
-   ```
+*(Akun admin untuk login akan dibuat dengan sangat mudah lewat argumen perintah di langkah ke-4 nanti — tidak perlu mengisi tabel `admin` secara manual.)*
 
 ### 3. Buat File `.env`
 
-Di folder utama proyek (`adminduk-core-api/`), buat file baru bernama **`.env`** dan isi sesuai pengaturan komputer Anda:
+Di folder utama proyek (`chatbot-adminduk-core-api/`), buat file baru bernama **`.env`** dan isi sesuai pengaturan komputer Anda:
 
 ```env
 # Pengaturan Database MySQL
@@ -175,21 +179,33 @@ LOG_LEVEL=info
 
 > **Penting:** Jangan pernah mengunggah/commit file `.env` ke GitHub. File ini sudah otomatis diabaikan oleh `.gitignore`.
 
-### 4. Jalankan Aplikasi
+### 4. Buat Akun Admin & Jalankan Aplikasi
 
-- **Untuk development** (server otomatis restart jika Anda mengedit kode):
+- **Saat menjalankan pertama kali (sekalian membuat akun admin pertama):**
+  ```bash
+  node index.js --username admin --pw admin123
+  # atau lewat npm:
+  npm start -- --username admin --pw admin123
+  ```
+  *(Perintah di atas otomatis membuat akun `admin` dengan password `admin123` di database lalu langsung menyalakan server. Jika username `admin` sudah ada, password-nya akan diperbarui.)*
+
+- **Untuk development sehari-hari** (server otomatis restart jika Anda mengedit kode):
   ```bash
   npm run dev
   ```
-- **Untuk menjalankan biasa**:
+- **Untuk menjalankan biasa** (jika akun sudah dibuat):
   ```bash
   npm start
   ```
-- **Jika ingin memakai port berbeda tanpa mengubah `.env`**:
+- **Jika ingin memakai port berbeda tanpa mengubah `.env`:**
   ```bash
   node index.js --port 9000
   # atau
   npm start -- --port 9000
+  ```
+- **Jika ingin membuat akun baru atau mengganti password saat server lain sudah berjalan:**
+  ```bash
+  node index.js --username admin --pw passwordBaru123 --no-server
   ```
 
 Jika berhasil, di terminal akan muncul pesan:
@@ -261,7 +277,7 @@ FLUSH PRIVILEGES;
 EXIT;
 ```
 
-Setelah itu, buat tabel-tabelnya (`admin`, `service`, `chat_history`) dan akun admin pertama menggunakan SQL yang sama seperti pada langkah **Siapkan Database MySQL** di atas.
+Setelah itu, buat tabel-tabelnya (`admin`, `service`, `chat_history`) menggunakan perintah SQL yang sama seperti pada langkah **Siapkan Database MySQL** di bagian lokal di atas. *(Tabel `admin` bisa dibiarkan kosong dulu karena kita akan mengisi akunnya lewat argumen CLI pada langkah 5.)*
 
 ### 4. Unduh Proyek & Konfigurasi `.env` di VPS
 
@@ -295,9 +311,14 @@ LOG_LEVEL=info
 ```
 Simpan file di editor `nano` dengan menekan **`Ctrl + O`**, lalu **`Enter`**, dan keluar dengan **`Ctrl + X`**.
 
-### 5. Jalankan Aplikasi dengan PM2
+### 5. Buat Akun Admin & Jalankan Aplikasi dengan PM2
 
-Jalankan server menggunakan PM2:
+Buat akun admin pertama melalui argumen CLI (gunakan `--no-server` agar langsung tersimpan ke database lalu keluar):
+```bash
+node index.js --username admin --pw passwordAdminKuat --no-server
+```
+
+Kemudian jalankan server menggunakan PM2:
 ```bash
 pm2 start index.js --name adminduk-core-api
 ```
@@ -306,6 +327,11 @@ Atau jika ingin menentukan/mengubah port lewat argumen CLI saat menjalankan PM2:
 ```bash
 pm2 start index.js --name adminduk-core-api -- --port 8000
 ```
+
+> **Tips:** Jika suatu saat ingin **mengganti password** atau **menambah akun admin baru** di VPS tanpa mengganggu proses PM2 yang sedang aktif, cukup jalankan:
+> ```bash
+> node index.js --username admin --pw passwordBaru --no-server
+> ```
 
 Simpan konfigurasi PM2 dan aktifkan agar otomatis menyala kembali jika VPS di-reboot:
 ```bash

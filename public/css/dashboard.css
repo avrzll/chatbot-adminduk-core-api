@@ -1,0 +1,273 @@
+/* =====================================================
+   SICAKEP Admin Dashboard — Custom Visual Styling
+   Primary Color Palette:
+   • Primary:      #227D53 (Emerald Green)
+   • Mint/Light:   #5FBD92 (Soft Mint Accent)
+   • Dark Forest:  #13452D (Deep Forest Green)
+   ===================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --primary:         #227D53;
+  --primary-dark:    #13452D;
+  --primary-light:   #5FBD92;
+  --sidebar-width:   260px;
+  --sidebar-mini:    76px;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Custom Thin Scrollbars ────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ── Sidebar Layout & Transitions ─────────────────────── */
+.sidebar {
+  width: var(--sidebar-width);
+  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 4px 0 24px rgba(19, 69, 45, 0.08);
+}
+.sidebar.minimized {
+  width: var(--sidebar-mini);
+}
+
+.sidebar.minimized .brand-info,
+.sidebar.minimized .nav-text,
+.sidebar.minimized .nav-badge,
+.sidebar.minimized .sidebar-section-title {
+  display: none !important;
+}
+
+.sidebar.minimized .sidebar-brand {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+.sidebar.minimized .nav-item {
+  justify-content: center;
+  padding: 12px;
+  gap: 0;
+}
+.sidebar.minimized .sidebar-footer {
+  padding: 16px 12px;
+}
+
+.main {
+  margin-left: var(--sidebar-width);
+  transition: margin-left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+body.sidebar-minimized .main {
+  margin-left: var(--sidebar-mini);
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+    position: fixed;
+    z-index: 100;
+    width: var(--sidebar-width) !important;
+  }
+  .main, body.sidebar-minimized .main {
+    margin-left: 0 !important;
+  }
+}
+
+/* ── Mobile Nav Dropdown ─────────────────────────────── */
+.mobile-nav-dropdown {
+  display: none;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+}
+.mobile-nav-dropdown.open {
+  max-height: 380px;
+  opacity: 1;
+}
+@media (max-width: 768px) {
+  .mobile-nav-dropdown { display: block; }
+}
+
+/* ── Custom Micro Animations ───────────────────────────── */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.fade-in-up {
+  animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.15); }
+}
+.pulse-dot {
+  animation: pulseGlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+.modal-card {
+  animation: modalFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ── Custom Cards & Badges ─────────────────────────────── */
+.stat-card {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px -6px rgba(19, 69, 45, 0.08);
+}
+
+/* ── Spinner ─────────────────────────────────────────── */
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(34, 125, 83, 0.15);
+  border-radius: 50%;
+  border-top-color: var(--primary);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Chat Viewport Isolation (Riwayat Chat) ───────────── */
+@media (min-width: 769px) {
+  body.chat-page-body,
+  body.chat-page-body .layout {
+    height: 100vh !important;
+    overflow: hidden !important;
+  }
+  body.chat-page-body .main {
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
+    display: flex;
+    flex-direction: column;
+  }
+  body.chat-page-body .topbar { flex-shrink: 0; }
+  body.chat-page-body .chat-content-area {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+  }
+  body.chat-page-body .page-header { flex-shrink: 0; margin-bottom: 12px; }
+  body.chat-page-body .chat-layout {
+    flex: 1;
+    min-height: 0 !important;
+    height: 100% !important;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 0;
+    overflow: hidden !important;
+  }
+  body.chat-page-body .chat-sidebar-pane {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+  }
+  body.chat-page-body .chat-search,
+  body.chat-page-body .session-list-header,
+  body.chat-page-body .session-pagination { flex-shrink: 0; }
+  body.chat-page-body .session-list {
+    flex: 1;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+  body.chat-page-body .chat-main-pane,
+  body.chat-page-body .chat-active-container {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+  }
+  body.chat-page-body .chat-header-details { flex-shrink: 0; }
+  body.chat-page-body .chat-messages-area {
+    flex: 1;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+}
+
+/* ── Chat Bubbles Styling ──────────────────────────────── */
+.user-bubble {
+  background: linear-gradient(135deg, #13452D 0%, #227D53 100%);
+  color: #ffffff;
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+  border-bottom-left-radius: 18px;
+  border-bottom-right-radius: 4px;
+  box-shadow: 0 4px 14px rgba(19, 69, 45, 0.2);
+}
+.bot-bubble {
+  background: #ffffff;
+  color: #0f172a;
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+  border-bottom-right-radius: 18px;
+  border-bottom-left-radius: 4px;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #5FBD92;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+}
+.user-bubble .bubble-time { color: rgba(255, 255, 255, 0.8); }
+.bot-bubble .bubble-time { color: #64748b; }
+
+/* ── Chart Body Height ────────────────────────────────── */
+.chart-body {
+  position: relative;
+  height: 310px;
+  width: 100%;
+}
+
+/* ── Modal Animations ─────────────────────────────────── */
+@keyframes modalScaleIn {
+  from {
+    transform: scale(0.96) translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+.modal-animate {
+  animation: modalScaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}

@@ -1,0 +1,4 @@
+{
+  "watch": ["src", "index.js"],
+  "ignore": ["node_modules", ".gitignore", "package-lock.json", "package.json"]
+}

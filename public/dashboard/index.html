@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Analitik — SICAKEP Admin</title>
+  <meta name="description"
+    content="Dashboard analitik admin SICAKEP — Sistem Chatbot AI Kependudukan & Pencatatan Sipil" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#227D53',
+              dark: '#13452D',
+              light: '#5FBD92',
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              500: '#227D53',
+              600: '#1c6845',
+              700: '#165337',
+              800: '#13452D',
+            }
+          },
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'ui-sans-serif', 'system-ui']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Dashboard CSS & CDNs -->
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+
+<body class="bg-slate-50 font-sans text-slate-800 min-h-screen">
+  <div class="layout flex min-h-screen">
+    <!-- Sidebar Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content Area -->
+    <div class="main flex flex-col min-h-screen flex-1">
+
+      <!-- Topbar Header -->
+      <header
+        class="topbar bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-6 md:px-8 py-3.5 flex items-center justify-between sticky top-0 z-40 shadow-xs">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm text-slate-500 font-medium">
+          <div
+            class="flex items-center gap-1.5 text-emerald-800 font-semibold bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 text-emerald-700"></i>
+            <span>Dashboard</span>
+          </div>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span class="text-slate-800 font-bold">Ringkasan Utama</span>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <!-- User Profile -->
+          <div class="user-profile flex items-center gap-3 pl-3">
+            <div
+              class="user-avatar w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold text-white shrink-0 shadow-sm border border-emerald-900/10"
+              style="background: linear-gradient(135deg, #13452D 0%, #227D53 100%);">AD</div>
+            <div class="user-info hidden sm:block leading-tight">
+              <div class="user-name text-sm font-bold text-slate-800">Admin SICAKEP</div>
+              <div class="user-role text-[0.7rem] font-semibold text-slate-400">Administrator System</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content Container -->
+      <main class="content flex-1 px-6 md:px-8 py-7 space-y-7">
+
+        <!-- Hero Welcome Banner -->
+        <div class="relative overflow-hidden rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-emerald-800/20"
+          style="background: linear-gradient(135deg, #13452D 0%, #1c6845 50%, #227D53 100%);">
+          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="max-w-2xl space-y-2">
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
+                Selamat Datang di Dashboard Admin 👋
+              </h1>
+              <p class="text-sm text-emerald-100/90 leading-relaxed font-normal">
+                Tempat anda mengelola Knowledge Base AI dan pantau riwayat percakapan antara chatbot dan masyarakat.
+              </p>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+              <a href="/dashboard/layanan"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-[#13452D] hover:bg-emerald-50 active:scale-95 transition-all shadow-md">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-[#227D53]"></i>
+                Tambah Layanan
+              </a>
+              <a href="/dashboard/chat"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/15 text-white hover:bg-white/25 active:scale-95 transition-all border border-white/20 backdrop-blur-sm">
+                <i data-lucide="message-square" class="w-4 h-4 text-[#5FBD92]"></i>
+                Pantau Chat
+              </a>
+            </div>
+          </div>
+
+          <!-- Decorative background circles -->
+          <div class="absolute -right-12 -bottom-16 w-64 h-64 rounded-full bg-white/5 pointer-events-none blur-xl">
+          </div>
+          <div class="absolute right-48 -top-12 w-48 h-48 rounded-full bg-[#5FBD92]/10 pointer-events-none blur-lg">
+          </div>
+        </div>
+
+        <!-- Metric Stat Cards (4 Columns) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+
+          <!-- Card 1: Total Layanan -->
+          <div
+            class="stat-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div class="space-y-1">
+              <p class="text-xs font-semibold text-slate-500">Total Layanan</p>
+              <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight" id="statTotalServices">—</h3>
+              <p class="text-[0.7rem] text-emerald-600 font-semibold flex items-center gap-1 pt-1">
+                <i data-lucide="check" class="w-3 h-3"></i> Terdaftar di Knowledge Base
+              </p>
+            </div>
+            <div class="flex items-center justify-center w-12 h-12 rounded-2xl shrink-0"
+              style="background: rgba(34, 125, 83, 0.1);">
+              <i data-lucide="clipboard-list" class="w-6 h-6" style="color: #227D53;"></i>
+            </div>
+          </div>
+
+          <!-- Card 2: Layanan Aktif -->
+          <div
+            class="stat-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div class="space-y-1">
+              <p class="text-xs font-semibold text-slate-500">Layanan Aktif</p>
+              <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight" id="statActiveServices">—</h3>
+              <p class="text-[0.7rem] text-emerald-600 font-semibold flex items-center gap-1 pt-1">
+                <i data-lucide="zap" class="w-3 h-3"></i> Aktif untuk AI Chatbot
+              </p>
+            </div>
+            <div class="flex items-center justify-center w-12 h-12 rounded-2xl shrink-0"
+              style="background: rgba(95, 189, 146, 0.18);">
+              <i data-lucide="check-circle-2" class="w-6 h-6" style="color: #13452D;"></i>
+            </div>
+          </div>
+
+          <!-- Card 3: Total Pengguna -->
+          <div
+            class="stat-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div class="space-y-1">
+              <p class="text-xs font-semibold text-slate-500">Total Pengguna</p>
+              <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight" id="statTotalUsers">—</h3>
+              <p class="text-[0.7rem] text-slate-500 font-medium flex items-center gap-1 pt-1">
+                <i data-lucide="users" class="w-3 h-3 text-slate-400"></i> Kontak WhatsApp Terdata
+              </p>
+            </div>
+            <div class="flex items-center justify-center w-12 h-12 rounded-2xl shrink-0 bg-indigo-50">
+              <i data-lucide="users-2" class="w-6 h-6 text-indigo-600"></i>
+            </div>
+          </div>
+
+          <!-- Card 4: Chat Hari Ini -->
+          <div
+            class="stat-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div class="space-y-1">
+              <p class="text-xs font-semibold text-slate-500">Chat Hari Ini</p>
+              <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight" id="statChatsToday">—</h3>
+              <p class="text-[0.7rem] text-slate-500 font-medium flex items-center gap-1 pt-1">
+                <i data-lucide="message-square" class="w-3 h-3 text-slate-400"></i> Total Pesan Masuk
+              </p>
+            </div>
+            <div class="flex items-center justify-center w-12 h-12 rounded-2xl shrink-0 bg-amber-50">
+              <i data-lucide="message-circle" class="w-6 h-6 text-amber-600"></i>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Charts Layout Grid (Line & Bar Chart) -->
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+          <!-- Main Chart: Line Trend (3 Columns) -->
+          <div
+            class="lg:col-span-3 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-5">
+              <div>
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                  <i data-lucide="trending-up" class="w-4 h-4 text-[#227D53]"></i>
+                  Tren Volume Chat
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Statistik percakapan 7 hari terakhir</p>
+              </div>
+            </div>
+            <div class="chart-body">
+              <canvas id="chatTrendChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Secondary Chart: Intent Popularity (2 Columns) -->
+          <div
+            class="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div class="mb-5">
+              <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="bar-chart-2" class="w-4 h-4 text-[#227D53]"></i>
+                Intent Terpopuler
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">Top topik pertanyaan administrasi kependudukan</p>
+            </div>
+            <div class="chart-body">
+              <canvas id="intentPopularityChart"></canvas>
+            </div>
+          </div>
+
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/js/sidebar.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script>lucide.createIcons();</script>
+</body>
+
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riwayat Chat — SICAKEP Admin</title>
+  <meta name="description" content="Pantau interaksi pengguna, riwayat dialog, dan analisis intent chatbot SICAKEP" />
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#227D53',
+              dark: '#13452D',
+              light: '#5FBD92',
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              500: '#227D53',
+              600: '#1c6845',
+              700: '#165337',
+              800: '#13452D',
+            }
+          },
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'ui-sans-serif', 'system-ui']
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Dashboard CSS & CDNs -->
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    /* Intent tag palette */
+    .tag-ktp       { background:#e0e7ff; color:#3730a3; }
+    .tag-kk        { background:#dcfce7; color:#14532d; }
+    .tag-akta      { background:#fef3c7; color:#92400e; }
+    .tag-sapaan    { background:#e0f2fe; color:#075985; }
+    .tag-info      { background:#f3e8ff; color:#6b21a8; }
+    .tag-unrecognized { background:#fee2e2; color:#991b1b; }
+    .tag-default   { background:#f1f5f9; color:#475569; }
+  </style>
+</head>
+<body class="chat-page-body bg-slate-50 font-sans text-slate-800">
+  <div class="layout flex">
+    <!-- Sidebar Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content Area -->
+    <div class="main flex flex-col flex-1">
+      
+      <!-- Topbar Header -->
+      <header class="topbar bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-6 md:px-8 py-3.5 flex items-center justify-between shadow-xs shrink-0 z-40">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm text-slate-500 font-medium">
+          <a href="/dashboard" class="hover:text-emerald-700 transition-colors">Dashboard</a>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span class="text-slate-800 font-bold">Riwayat Chat</span>
+        </div>
+        
+        <div class="user-profile flex items-center gap-3">
+          <div class="user-avatar w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold text-white shrink-0 shadow-sm border border-emerald-900/10"
+               style="background: linear-gradient(135deg, #13452D 0%, #227D53 100%);">AD</div>
+          <div class="user-info hidden sm:block leading-tight">
+            <div class="user-name text-sm font-bold text-slate-800">Admin SICAKEP</div>
+            <div class="user-role text-[0.7rem] font-semibold text-slate-400">Administrator System</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Chat Content Workspace Area -->
+      <main class="content chat-content-area flex-1 px-6 md:px-8 py-5 flex flex-col min-h-0">
+
+        <!-- Page Header & Export Action -->
+        <div class="page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100/70 text-[#13452D] mb-1.5 border border-emerald-200/60">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5 text-[#227D53]"></i>
+              <span>WhatsApp Conversation Analytics</span>
+            </div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Riwayat Percakapan Chatbot</h1>
+            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-xl">
+              Pantau percakapan pengguna, pesan WhatsApp, dan histori klasifikasi intent AI.
+            </p>
+          </div>
+          
+          <a href="/api/dashboard/export/chats" id="btnExportChats"
+             title="Unduh seluruh riwayat chat dalam format CSV"
+             class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white shrink-0 hover:opacity-95 active:scale-95 transition-all shadow-md shadow-emerald-900/15 no-underline"
+             style="background: linear-gradient(135deg, #13452D 0%, #227D53 100%);">
+            <i data-lucide="download" class="w-4 h-4 text-[#5FBD92]"></i>
+            Ekspor Data CSV
+          </a>
+        </div>
+
+        <!-- Dual Pane Layout Container -->
+        <div class="chat-layout bg-white rounded-3xl shadow-xs border border-slate-200/80 overflow-hidden mt-3">
+
+          <!-- ─── Left Pane: Session Contacts List ───────────────── -->
+          <div class="chat-sidebar-pane border-r border-slate-100 flex flex-col bg-slate-50/50">
+
+            <!-- Search Field -->
+            <div class="chat-search p-3 border-b border-slate-100 bg-white">
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                  <i data-lucide="search" class="w-4 h-4"></i>
+                </span>
+                <input type="text" id="sessionSearch" placeholder="Cari nomor WhatsApp..."
+                  class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm focus:bg-white focus:outline-none focus:border-[#227D53] focus:ring-2 focus:ring-[#227D53]/20 transition" />
+              </div>
+            </div>
+
+            <!-- Status Filter Tabs -->
+            <div class="chat-status-filters shrink-0 px-3 py-2 border-b border-slate-100 bg-slate-50 flex gap-1.5">
+              <button id="filterStatusAll" type="button"
+                class="filter-status-btn flex-1 py-1.5 px-2 text-xs font-bold rounded-lg transition-all bg-[#227D53] text-white shadow-xs" data-status="">
+                Semua Sesi
+              </button>
+              <button id="filterStatusUnreplied" type="button"
+                class="filter-status-btn flex-1 py-1.5 px-2 text-xs font-semibold rounded-lg transition-all bg-white text-slate-600 hover:text-red-700 hover:bg-red-50 border border-slate-200 inline-flex items-center justify-center gap-1.5 relative" data-status="unreplied">
+                <span>Belum Dibalas</span>
+                <!-- Blinking red dot & count badge -->
+                <span id="unrepliedBadge" class="hidden items-center gap-1">
+                  <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span>
+                  </span>
+                  <span id="unrepliedCountText" class="text-[0.68rem] font-bold px-1.5 py-0.2 rounded-full bg-red-100 text-red-700 border border-red-200">
+                    0
+                  </span>
+                </span>
+              </button>
+            </div>
+
+            <!-- List Header Bar -->
+            <div class="session-list-header flex justify-between items-center px-4 py-2.5 border-b border-slate-100 bg-slate-100/50">
+              <span class="text-[0.7rem] font-bold text-slate-500 uppercase tracking-wider">Kontak Percakapan</span>
+              <span id="sessionCountBadge"
+                class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#13452D] border border-emerald-200/60">0 Sesi</span>
+            </div>
+
+            <!-- Session List Scrollable Stream -->
+            <div class="session-list flex-1 overflow-y-auto p-3 flex flex-col gap-2" id="sessionList">
+              <div class="session-loading flex flex-col items-center justify-center py-12 text-slate-400 gap-3">
+                <div class="spinner"></div>
+                <span class="text-xs font-medium text-slate-500">Memuat daftar obrolan...</span>
+              </div>
+            </div>
+
+            <!-- Session Pagination Footer -->
+            <div class="session-pagination px-4 py-3 border-t border-slate-100 bg-white flex justify-between items-center">
+              <span id="sessionPageInfo" class="text-xs font-medium text-slate-500">Halaman 1 dari 1</span>
+              <div class="pagination-arrows flex gap-1.5">
+                <button id="btnPrevSession" disabled title="Halaman Sebelumnya"
+                  class="btn-arrow w-8 h-8 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-[#227D53] hover:text-[#227D53] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm font-bold">
+                  ‹
+                </button>
+                <button id="btnNextSession" disabled title="Halaman Selanjutnya"
+                  class="btn-arrow w-8 h-8 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-[#227D53] hover:text-[#227D53] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm font-bold">
+                  ›
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ─── Right Pane: Active Conversation Viewport ──────── -->
+          <div class="chat-main-pane flex flex-col" id="chatMainPane">
+
+            <!-- Empty Selection State -->
+            <div class="chat-empty-state flex-1 flex flex-col items-center justify-center text-slate-400 text-center p-10 bg-slate-50/30" id="chatEmptyState">
+              <div class="flex items-center justify-center w-20 h-20 rounded-3xl mb-5 border border-emerald-100" style="background: rgba(34, 125, 83, 0.08);">
+                <i data-lucide="message-square" class="w-10 h-10" style="color: #227D53;"></i>
+              </div>
+              <h4 class="text-lg font-extrabold text-slate-800 mb-1.5">Pilih Percakapan Kontak</h4>
+              <p class="text-xs sm:text-sm text-slate-500 max-w-xs leading-relaxed">
+                Klik salah satu kontak WhatsApp di panel sebelah kiri untuk menampilkan histori percakapan & analisis intent AI.
+              </p>
+            </div>
+
+            <!-- Active Chat View Container -->
+            <div class="chat-active-container flex flex-col h-full" id="chatActiveContainer" style="display:none;">
+
+              <!-- Chat Header Bar -->
+              <div class="chat-header-details flex items-center gap-4 px-6 py-3.5 border-b border-slate-100 bg-white shrink-0">
+                <div class="chat-user-avatar w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-white text-sm shrink-0 shadow-md"
+                     id="chatHeaderAvatar"
+                     style="background: linear-gradient(135deg, #13452D 0%, #227D53 100%);">WA</div>
+                
+                <div class="chat-header-info flex-1 min-w-0">
+                  <div class="flex items-center gap-2.5 flex-wrap">
+                    <h4 id="activePhone" class="font-bold text-sm sm:text-base text-slate-900">628123456789</h4>
+                    <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full chat-badge-status bg-emerald-100 text-[#13452D] border border-emerald-200/60">WhatsApp User</span>
+                  </div>
+                  <p id="activeIntentBadge" class="text-xs text-slate-500 mt-0.5 font-medium">Layanan Terakhir: —</p>
+                </div>
+                
+                <div class="chat-header-actions ml-auto">
+                  <button id="btnRefreshChat" title="Muat Ulang Pesan"
+                    class="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-[#227D53] hover:text-[#227D53] transition-all shadow-xs">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Message Bubbles Scroll Area -->
+              <div class="chat-messages-area flex-1 overflow-y-auto p-6 flex flex-col gap-4 bg-slate-100/50" id="chatMessagesArea">
+                <!-- Message bubbles populated dynamically by riwayat-chat.js -->
+              </div>
+
+              <!-- Unreplied Notice & Action Bar -->
+              <div id="unrepliedBanner" style="display:none;"
+                class="px-5 py-3.5 bg-amber-50/90 border-t border-amber-200/80 items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-circle" class="w-4 h-4 text-amber-700"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-amber-900 leading-tight">Pesan Perlu Dibalas Manual</p>
+                    <p class="text-[0.72rem] text-amber-700 leading-tight mt-0.5 truncate">
+                      Silakan balas melalui WhatsApp, lalu catat balasannya di sini untuk menandai telah dibalas.
+                    </p>
+                  </div>
+                </div>
+                <button id="btnBannerMarkReplied" type="button"
+                  class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition hover:opacity-95 active:scale-95"
+                  style="background: linear-gradient(135deg, #13452D 0%, #227D53 100%);">
+                  <i data-lucide="edit-3" class="w-3.5 h-3.5 text-[#5FBD92]"></i>
+                  <span>Tandai Telah Dibalas</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Catat Balasan Manual & Tandai Telah Dibalas -->
+  <div id="modalManualReply" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="modal-card bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]">
+      
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center text-emerald-800" style="background: rgba(34, 125, 83, 0.1);">
+            <i data-lucide="message-square-check" class="w-5 h-5" style="color: #227D53;"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-800">Tandai Telah Dibalas Manual</h3>
+            <p class="text-xs text-slate-500 font-medium">Catat balasan yang telah dikirim via WhatsApp</p>
+          </div>
+        </div>
+        <button id="btnCloseReplyModal" type="button" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-4">
+        
+        <!-- Contact & Message Preview -->
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-700" id="modalTargetPhone">628123456789</span>
+            <span class="text-[0.68rem] px-2 py-0.5 rounded-md font-semibold bg-amber-100 text-amber-800">Perlu Balasan Manual</span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium pt-1">Pesan Pemohon:</p>
+          <p class="text-xs text-slate-700 bg-white p-2.5 rounded-xl border border-slate-200 font-normal italic max-h-24 overflow-y-auto whitespace-pre-wrap" id="modalUserMsgPreview">
+            "..."
+          </p>
+        </div>
+
+        <!-- Required Notice -->
+        <div class="flex items-start gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200/60 text-emerald-900 text-xs leading-relaxed">
+          <i data-lucide="info" class="w-4 h-4 text-emerald-700 shrink-0 mt-0.5"></i>
+          <span>Harap masukkan isi balasan sesuai pesan yang telah Anda kirimkan secara manual ke kontak WhatsApp pemohon untuk disimpan di database sistem.</span>
+        </div>
+
+        <!-- Reply Textarea Form Field -->
+        <div>
+          <label for="manualReplyText" class="block text-xs font-bold text-slate-700 mb-1.5">
+            Isi Balasan WhatsApp <span class="text-red-500">* (Wajib diisi)</span>
+          </label>
+          <textarea id="manualReplyText" rows="5"
+            placeholder="Contoh: Halo Bapak/Ibu, terkait pertanyaan Anda mengenai persyaratan..."
+            class="w-full p-3.5 text-xs sm:text-sm rounded-2xl border border-slate-300 focus:border-[#227D53] focus:ring-2 focus:ring-[#227D53]/20 focus:outline-none transition resize-none"></textarea>
+          <div class="flex justify-between items-center mt-1 text-[0.7rem] text-slate-400">
+            <span id="replyValidationMsg" class="text-red-500 font-semibold hidden">Isi pesan balasan wajib diisi sebelum menandai telah dibalas!</span>
+            <span id="replyCharCount" class="ml-auto font-medium">0 karakter</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        <button id="btnCancelReplyModal" type="button"
+          class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-xs font-semibold transition">
+          Batal
+        </button>
+        <button id="btnSubmitReplyModal" type="button" disabled
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white transition-all shadow-md shadow-emerald-900/15 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          style="background: linear-gradient(135deg, #13452D 0%, #227D53 100%);">
+          <i data-lucide="check" class="w-4 h-4 text-[#5FBD92]"></i>
+          <span>Simpan & Tandai Telah Dibalas</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notification Alert -->
+  <div id="toastAlert" class="fixed bottom-5 right-5 z-[100] transform transition-all duration-300 translate-y-20 opacity-0 pointer-events-none flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white shadow-xl text-xs font-semibold">
+    <div id="toastIcon" class="w-5 h-5 rounded-full flex items-center justify-center bg-emerald-500 text-white shrink-0">✓</div>
+    <span id="toastMsg">Pemberitahuan</span>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/js/sidebar.js"></script>
+  <script src="/js/riwayat-chat.js"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

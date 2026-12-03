@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kelola Layanan — SICAKEP Admin</title>
+  <meta name="description" content="Manajemen prosedur, persayaratan, dan SOP layanan kependudukan SICAKEP" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#227D53',
+              dark: '#13452D',
+              light: '#5FBD92',
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              500: '#227D53',
+              600: '#1c6845',
+              700: '#165337',
+              800: '#13452D',
+            }
+          },
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'ui-sans-serif', 'system-ui']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Dashboard CSS & CDNs -->
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    .modal-overlay {
+      display: none;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    textarea {
+      resize: vertical;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 font-sans text-slate-800 min-h-screen">
+  <div class="layout flex min-h-screen">
+    <!-- Sidebar Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content Area -->
+    <div class="main flex flex-col min-h-screen flex-1">
+
+      <!-- Topbar Header -->
+      <header
+        class="topbar bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-6 md:px-8 py-3.5 flex items-center justify-between sticky top-0 z-40 shadow-xs">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm text-slate-500 font-medium">
+          <a href="/dashboard" class="hover:text-emerald-700 transition-colors">Dashboard</a>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span class="text-slate-800 font-bold">Kelola Layanan</span>
+        </div>
+
+        <div class="user-profile flex items-center gap-3">
+          <div
+            class="user-avatar w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold text-white shrink-0 shadow-sm border border-emerald-900/10"
+            style="background: linear-gradient(135deg, #13452D 0%, #227D53 100%);">AD</div>
+          <div class="user-info hidden sm:block leading-tight">
+            <div class="user-name text-sm font-bold text-slate-800">Admin SICAKEP</div>
+            <div class="user-role text-[0.7rem] font-semibold text-slate-400">Administrator System</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="content flex-1 px-6 md:px-8 py-7 space-y-6">
+
+        <!-- Page Header & Action -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div
+              class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100/70 text-[#13452D] mb-2 border border-emerald-200/60">
+              <i data-lucide="database" class="w-3.5 h-3.5 text-[#227D53]"></i>
+              <span>Knowledge Base & SOP Manager</span>
+            </div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Kelola Layanan Kependudukan</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5 max-w-xl leading-relaxed">
+              Manajemen persyaratan, prosedur, sebagai basis pengetahuan AI untuk layanan administrasi kependudukan.
+            </p>
+          </div>
+
+          <button id="btnAdd"
+            class="inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold text-white shrink-0 hover:opacity-95 active:scale-95 transition-all shadow-lg shadow-emerald-900/15"
+            style="background: linear-gradient(135deg, #13452D 0%, #227D53 100%);">
+            <i data-lucide="plus" class="w-4 h-4 text-[#5FBD92]"></i>
+            Tambah Layanan Baru
+          </button>
+        </div>
+
+        <!-- 3 Stat Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <!-- Total -->
+          <div class="stat-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center gap-4">
+            <div class="flex items-center justify-center w-12 h-12 rounded-2xl shrink-0"
+              style="background: rgba(34, 125, 83, 0.1);">
+              <i data-lucide="folder" class="w-6 h-6" style="color: #227D53;"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Total Layanan</p>
+              <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight" id="statTotal">—</h3>
+            </div>
+          </div>
+
+          <!-- Aktif -->
+          <div class="stat-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center gap-4">
+            <div class="flex items-center justify-center w-12 h-12 rounded-2xl shrink-0"
+              style="background: rgba(95, 189, 146, 0.18);">
+              <i data-lucide="check-circle-2" class="w-6 h-6" style="color: #13452D;"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Layanan Aktif</p>
+              <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight" id="statActive">—</h3>
+            </div>
+          </div>
+
+          <!-- Nonaktif -->
+          <div class="stat-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center gap-4">
+            <div class="flex items-center justify-center w-12 h-12 rounded-2xl shrink-0 bg-rose-50">
+              <i data-lucide="x-circle" class="w-6 h-6 text-rose-500"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Tidak Aktif</p>
+              <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight" id="statInactive">—</h3>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter & Search Bar -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </span>
+            <input type="text" id="searchInput" placeholder="Cari kode atau nama layanan kependudukan..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:border-[#227D53] focus:ring-2 focus:ring-[#227D53]/20 transition" />
+          </div>
+
+          <div class="relative shrink-0">
+            <select id="statusFilter"
+              class="appearance-none w-full sm:w-48 pl-4 pr-10 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 focus:bg-white focus:outline-none focus:border-[#227D53] focus:ring-2 focus:ring-[#227D53]/20 transition cursor-pointer">
+              <option value="all">Semua Status</option>
+              <option value="active">Aktif</option>
+              <option value="inactive">Nonaktif</option>
+            </select>
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </span>
+          </div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead>
+                <tr class="bg-slate-50/80 border-b border-slate-200/80">
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Kode</th>
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Nama Layanan</th>
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Status AI</th>
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody" class="divide-y divide-slate-100">
+                <tr class="loading-row">
+                  <td colspan="4" class="text-center py-14 text-slate-400">
+                    <div class="flex flex-col items-center gap-3">
+                      <div class="spinner"></div>
+                      <span class="text-xs font-medium text-slate-500">Memuat basis pengetahuan...</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table Footer / Pagination -->
+          <div
+            class="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span id="paginationInfo" class="text-xs font-medium text-slate-500">Menampilkan 0 layanan</span>
+            <div id="pagination" class="flex gap-1.5"></div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ─── Form Modal (Add / Edit Service) ─────────────────────── -->
+  <div class="modal-overlay fixed inset-0 z-[200] items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+    id="formModal">
+    <div
+      class="modal-animate bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[90vh] flex flex-col border border-slate-100">
+
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/80 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center justify-center w-9 h-9 rounded-xl" style="background: rgba(34, 125, 83, 0.1);">
+            <i data-lucide="file-plus-2" class="w-5 h-5" style="color: #227D53;"></i>
+          </div>
+          <h3 id="formModalTitle" class="text-base font-bold text-slate-800">Tambah Layanan Baru</h3>
+        </div>
+        <button class="text-slate-400 hover:text-slate-600 transition-colors p-1.5 rounded-xl hover:bg-slate-200/50"
+          data-close="formModal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Service Form -->
+      <form id="serviceForm" class="flex flex-col flex-1 min-h-0">
+        <div class="modal-body px-6 py-5 overflow-y-auto flex-1 space-y-4">
+          <input type="hidden" id="serviceId" />
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label for="serviceCode"
+                class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Kode Layanan</label>
+              <input type="text" id="serviceCode" placeholder="LAY001" required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#227D53] focus:ring-2 focus:ring-[#227D53]/20 transition" />
+            </div>
+
+            <div>
+              <label for="serviceStatus"
+                class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Status AI</label>
+              <div class="relative">
+                <select id="serviceStatus"
+                  class="appearance-none w-full px-3.5 py-2.5 pr-9 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#227D53] focus:ring-2 focus:ring-[#227D53]/20 transition cursor-pointer">
+                  <option value="1">Aktif</option>
+                  <option value="0">Nonaktif</option>
+                </select>
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="serviceName" class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Nama
+              Layanan</label>
+            <input type="text" id="serviceName" placeholder="Contoh: Pembuatan KTP Baru / SKPWNI" required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#227D53] focus:ring-2 focus:ring-[#227D53]/20 transition" />
+          </div>
+
+          <div>
+            <label for="requirements"
+              class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Persyaratan Berkas</label>
+            <textarea id="requirements"
+              placeholder="Tuliskan daftar berkas/dokumen yang wajib disiapkan oleh pemohon..." required rows="3"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#227D53] focus:ring-2 focus:ring-[#227D53]/20 transition"></textarea>
+          </div>
+
+          <div>
+            <label for="procedures"
+              class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Prosedur & Alur</label>
+            <textarea id="procedures" placeholder="Tuliskan langkah-langkah alur pengajuan layanan..." required rows="3"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#227D53] focus:ring-2 focus:ring-[#227D53]/20 transition"></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50/50 shrink-0">
+          <button type="button" data-close="formModal"
+            class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">Batal</button>
+          <button type="submit" id="formSubmitBtn"
+            class="px-5 py-2.5 rounded-xl text-sm font-bold text-white hover:opacity-90 active:scale-95 transition-all shadow-md"
+            style="background: linear-gradient(135deg, #13452D 0%, #227D53 100%);">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ─── Detail Modal ───────────────────────────────────────── -->
+  <div class="modal-overlay fixed inset-0 z-[200] items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+    id="detailModal">
+    <div
+      class="modal-animate bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[90vh] flex flex-col border border-slate-100">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/80 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center justify-center w-9 h-9 rounded-xl" style="background: rgba(34, 125, 83, 0.1);">
+            <i data-lucide="file-text" class="w-5 h-5" style="color: #227D53;"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-800">Detail Layanan Kependudukan</h3>
+        </div>
+        <button class="text-slate-400 hover:text-slate-600 transition-colors p-1.5 rounded-xl hover:bg-slate-200/50"
+          data-close="detailModal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="modal-body px-6 py-5 overflow-y-auto flex-1 space-y-4" id="detailContent"></div>
+      <div class="flex justify-end px-6 py-4 border-t border-slate-100 bg-slate-50/50 shrink-0">
+        <button type="button" data-close="detailModal"
+          class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/js/sidebar.js"></script>
+  <script src="/js/kelola-layanan.js"></script>
+  <script>lucide.createIcons();</script>
+</body>
+
+</html>

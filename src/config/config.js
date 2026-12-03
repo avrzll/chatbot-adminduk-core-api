@@ -20,6 +20,7 @@ export const config = {
     password: process.env.DB_PASSWORD,
     port: process.env.DB_PORT,
     database: process.env.DB_NAME,
+    allowPublicKeyRetrieval: true,
     connectionLimit: 10,
     waitForConnections: true,
     queueLimit: 0,

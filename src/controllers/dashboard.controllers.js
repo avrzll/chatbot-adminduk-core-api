@@ -1,7 +1,8 @@
-import { logger, response, jsonToCsv } from "../utils/index.js";
+import { logger, response, jsonToCsv, isValidDate } from "../utils/index.js";
 import {
   getDashboardStats,
   getChatCharts,
+  getChatFilterServices,
   getChatSessions,
   getChatSessionMessages,
   getReportData,
@@ -9,6 +10,33 @@ import {
   getAllServicesForExport,
   recordManualReply,
 } from "../services/dashboard.service.js";
+
+function parseChatFilterParams(query = {}) {
+  const search = query.search?.trim() || "";
+  const status = query.status?.trim() || "";
+  const startDate = query.startDate?.trim() || "";
+  const endDate = query.endDate?.trim() || "";
+  const serviceId = query.serviceId?.trim() || "";
+
+  if (startDate && !isValidDate(startDate)) {
+    return { error: "Format tanggal awal tidak valid (gunakan YYYY-MM-DD)" };
+  }
+  if (endDate && !isValidDate(endDate)) {
+    return { error: "Format tanggal akhir tidak valid (gunakan YYYY-MM-DD)" };
+  }
+  if (startDate && endDate && startDate > endDate) {
+    return { error: "Tanggal awal tidak boleh lebih besar dari tanggal akhir" };
+  }
+  if (
+    serviceId &&
+    serviceId !== "unclassified" &&
+    (!Number.isInteger(Number(serviceId)) || Number(serviceId) <= 0)
+  ) {
+    return { error: "Filter layanan tidak valid" };
+  }
+
+  return { search, status, startDate, endDate, serviceId };
+}
 
 export const getStats = async (req, res) => {
   try {
@@ -30,14 +58,26 @@ export const getCharts = async (req, res) => {
   }
 };
 
+export const getFilterServices = async (req, res) => {
+  try {
+    const services = await getChatFilterServices();
+    return response(res, 200, true, "Daftar layanan filter berhasil diambil", services);
+  } catch (error) {
+    logger.error(`Failed to get filter services: ${error.message}`);
+    return response(res, 500, false, "Gagal mengambil daftar layanan");
+  }
+};
+
 export const getSessions = async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
-    const search = req.query.search?.trim() || "";
-    const status = req.query.status?.trim() || "";
+    const filters = parseChatFilterParams(req.query);
+    if (filters.error) {
+      return response(res, 400, false, filters.error);
+    }
 
-    const result = await getChatSessions({ search, page, limit, status });
+    const result = await getChatSessions({ page, limit, ...filters });
     return response(res, 200, true, "Data sesi chat berhasil diambil", result);
   } catch (error) {
     logger.error(`Failed to get chat sessions: ${error.message}`);
@@ -51,7 +91,12 @@ export const getSessionMessages = async (req, res) => {
     if (!id) {
       return response(res, 400, false, "WhatsApp ID wajib diisi");
     }
-    const messages = await getChatSessionMessages(id);
+    const filters = parseChatFilterParams(req.query);
+    if (filters.error) {
+      return response(res, 400, false, filters.error);
+    }
+
+    const messages = await getChatSessionMessages(id, filters);
     return response(res, 200, true, "Detail riwayat chat berhasil diambil", messages);
   } catch (error) {
     logger.error(`Failed to get session messages: ${error.message}`);
@@ -109,7 +154,12 @@ export const getReports = async (req, res) => {
 
 export const exportChats = async (req, res) => {
   try {
-    const chatLogs = await getAllChatHistoryForExport();
+    const filters = parseChatFilterParams(req.query);
+    if (filters.error) {
+      return res.status(400).send(filters.error);
+    }
+
+    const chatLogs = await getAllChatHistoryForExport(filters);
     if (!chatLogs || chatLogs.length === 0) {
       return res.status(404).send("Tidak ada data chat untuk diekspor");
     }

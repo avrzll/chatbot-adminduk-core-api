@@ -1,11 +1,17 @@
 const API_CHATS = "/api/dashboard/chats";
 const API_STATS = "/api/dashboard/stats";
+const API_SERVICES = "/api/dashboard/services";
+const API_EXPORT_CHATS = "/api/dashboard/export/chats";
 
 let currentPage = 1;
 const LIMIT = 10;
 let activeSessionId = null;
 let searchTimeout = null;
 let currentStatusFilter = "";
+let currentStartDate = "";
+let currentEndDate = "";
+let currentServiceId = "";
+let viewingFullHistory = false;
 let activeSessionMessages = [];
 let modalTargetHistoryId = null;
 let modalTargetWhatsappId = null;
@@ -16,6 +22,16 @@ const els = {
   sessionSearch: document.getElementById("sessionSearch"),
   filterStatusAll: document.getElementById("filterStatusAll"),
   filterStatusUnreplied: document.getElementById("filterStatusUnreplied"),
+  filterDatePreset: document.getElementById("filterDatePreset"),
+  filterStartDate: document.getElementById("filterStartDate"),
+  filterEndDate: document.getElementById("filterEndDate"),
+  filterService: document.getElementById("filterService"),
+  activeFilterCountBadge: document.getElementById("activeFilterCountBadge"),
+  btnResetFilters: document.getElementById("btnResetFilters"),
+  btnExportChats: document.getElementById("btnExportChats"),
+  chatFilterInfoBar: document.getElementById("chatFilterInfoBar"),
+  chatFilterInfoText: document.getElementById("chatFilterInfoText"),
+  btnToggleFullHistory: document.getElementById("btnToggleFullHistory"),
   unrepliedBadge: document.getElementById("unrepliedBadge"),
   unrepliedCountText: document.getElementById("unrepliedCountText"),
   sessionList: document.getElementById("sessionList"),
@@ -89,14 +105,106 @@ async function fetchStats() {
 }
 
 /**
+ * Format a Date object as local YYYY-MM-DD for date input values.
+ */
+function toLocalYmd(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Format YYYY-MM-DD as DD/MM/YYYY for UI display.
+ */
+function formatDisplayDate(ymd) {
+  if (!ymd || !ymd.includes("-")) return ymd;
+  const [y, m, d] = ymd.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+/**
+ * Build URLSearchParams for active search/status/date/service filters.
+ */
+function buildFilterQueryParams({ includePagination = false } = {}) {
+  const params = new URLSearchParams();
+  if (includePagination) {
+    params.set("page", currentPage);
+    params.set("limit", LIMIT);
+  }
+  const search = els.sessionSearch ? els.sessionSearch.value.trim() : "";
+  if (search) params.set("search", search);
+  if (currentStatusFilter) params.set("status", currentStatusFilter);
+  if (currentStartDate) params.set("startDate", currentStartDate);
+  if (currentEndDate) params.set("endDate", currentEndDate);
+  if (currentServiceId) params.set("serviceId", currentServiceId);
+  return params;
+}
+
+/**
+ * Synchronize filter badge, reset button visibility, and CSV export link.
+ */
+function updateFilterUiState() {
+  const search = els.sessionSearch ? els.sessionSearch.value.trim() : "";
+  let activeCount = 0;
+  if (search) activeCount++;
+  if (currentStatusFilter) activeCount++;
+  if (currentStartDate || currentEndDate) activeCount++;
+  if (currentServiceId) activeCount++;
+
+  if (els.activeFilterCountBadge) {
+    if (activeCount > 0) {
+      els.activeFilterCountBadge.textContent = `${activeCount} Filter Aktif`;
+      els.activeFilterCountBadge.classList.remove("hidden");
+    } else {
+      els.activeFilterCountBadge.classList.add("hidden");
+    }
+  }
+
+  if (els.btnResetFilters) {
+    els.btnResetFilters.style.display = activeCount > 0 ? "inline-flex" : "none";
+  }
+
+  if (els.btnExportChats) {
+    const exportParams = buildFilterQueryParams();
+    const qs = exportParams.toString();
+    els.btnExportChats.href = qs ? `${API_EXPORT_CHATS}?${qs}` : API_EXPORT_CHATS;
+    els.btnExportChats.title = qs
+      ? "Unduh riwayat chat sesuai filter aktif dalam format CSV"
+      : "Unduh seluruh riwayat chat dalam format CSV";
+  }
+}
+
+/**
+ * Fetch available services to populate the service filter dropdown.
+ */
+async function fetchFilterServices() {
+  if (!els.filterService) return;
+  try {
+    const res = await fetch(API_SERVICES);
+    const json = await res.json();
+    if (!json.status || !Array.isArray(json.data)) return;
+
+    const optionsHtml = [
+      '<option value="">Semua Layanan</option>',
+      ...json.data.map((s) => {
+        const suffix = s.is_active === 0 ? " (Nonaktif)" : "";
+        return `<option value="${escapeHtml(String(s.service_id))}">${escapeHtml(s.service_name)}${suffix}</option>`;
+      }),
+      '<option value="unclassified">Belum Terklasifikasi (Pending / Gagal)</option>',
+    ];
+    els.filterService.innerHTML = optionsHtml.join("");
+  } catch (err) {
+    console.error("Gagal memuat daftar layanan untuk filter:", err);
+  }
+}
+
+/**
  * Fetch list of chat sessions (grouped by WhatsApp ID)
  * @param {boolean} [preserveActive=false] If true, keep current active session without auto-switching
  */
 async function fetchSessions(preserveActive = false) {
-  const search = els.sessionSearch.value.trim();
-  const params = new URLSearchParams({ page: currentPage, limit: LIMIT });
-  if (search) params.set("search", search);
-  if (currentStatusFilter) params.set("status", currentStatusFilter);
+  const params = buildFilterQueryParams({ includePagination: true });
 
   els.sessionList.innerHTML = `
     <div class="flex flex-col items-center justify-center py-12 text-gray-400 gap-3">
@@ -137,6 +245,7 @@ async function fetchSessions(preserveActive = false) {
       if (els.chatActiveContainer) els.chatActiveContainer.style.display = "none";
       if (els.chatEmptyState) els.chatEmptyState.style.display = "flex";
       if (els.unrepliedBanner) els.unrepliedBanner.style.display = "none";
+      if (els.chatFilterInfoBar) els.chatFilterInfoBar.style.display = "none";
     }
   } catch (err) {
     els.sessionList.innerHTML = `<div class="text-center py-10 text-red-400 text-sm px-4">Gagal memuat: ${escapeHtml(err.message)}</div>`;
@@ -196,10 +305,12 @@ function renderPagination({ page, totalPages }) {
 }
 
 /**
- * Select and load full message history for a specific WhatsApp ID
+ * Select and load message history for a specific WhatsApp ID.
+ * When date/service filters are active, only matching messages are shown unless ignoreFilters=true.
  */
-async function selectSession(whatsappId) {
+async function selectSession(whatsappId, ignoreFilters = false) {
   activeSessionId = whatsappId;
+  viewingFullHistory = ignoreFilters;
 
   // Highlight active session card in the left list
   document.querySelectorAll(".session-card").forEach((card) => {
@@ -222,8 +333,60 @@ async function selectSession(whatsappId) {
       <span class="text-xs font-medium text-slate-500">Memuat riwayat percakapan...</span>
     </div>`;
 
+  const hasDetailFilter = Boolean(currentStartDate || currentEndDate || currentServiceId);
+  const msgParams = new URLSearchParams();
+  if (hasDetailFilter && !ignoreFilters) {
+    if (currentStartDate) msgParams.set("startDate", currentStartDate);
+    if (currentEndDate) msgParams.set("endDate", currentEndDate);
+    if (currentServiceId) msgParams.set("serviceId", currentServiceId);
+  }
+  const msgQuery = msgParams.toString();
+  const msgUrl = msgQuery
+    ? `${API_CHATS}/${encodeURIComponent(whatsappId)}?${msgQuery}`
+    : `${API_CHATS}/${encodeURIComponent(whatsappId)}`;
+
+  // Update the filter info banner above messages
+  if (els.chatFilterInfoBar) {
+    if (hasDetailFilter) {
+      els.chatFilterInfoBar.style.display = "flex";
+      if (!ignoreFilters) {
+        const parts = [];
+        if (currentStartDate && currentEndDate) {
+          parts.push(
+            currentStartDate === currentEndDate
+              ? `Tanggal ${formatDisplayDate(currentStartDate)}`
+              : `${formatDisplayDate(currentStartDate)} – ${formatDisplayDate(currentEndDate)}`
+          );
+        } else if (currentStartDate) {
+          parts.push(`Mulai ${formatDisplayDate(currentStartDate)}`);
+        } else if (currentEndDate) {
+          parts.push(`Sampai ${formatDisplayDate(currentEndDate)}`);
+        }
+        if (currentServiceId && els.filterService) {
+          const selectedOpt = els.filterService.options[els.filterService.selectedIndex];
+          if (selectedOpt) parts.push(`Layanan: ${selectedOpt.textContent}`);
+        }
+        if (els.chatFilterInfoText) {
+          els.chatFilterInfoText.textContent = `Menampilkan pesan sesuai filter (${parts.join(" • ")})`;
+        }
+        if (els.btnToggleFullHistory) {
+          els.btnToggleFullHistory.textContent = "Tampilkan semua riwayat";
+        }
+      } else {
+        if (els.chatFilterInfoText) {
+          els.chatFilterInfoText.textContent = "Menampilkan seluruh riwayat percakapan kontak ini";
+        }
+        if (els.btnToggleFullHistory) {
+          els.btnToggleFullHistory.textContent = "Kembali ke pesan terfilter";
+        }
+      }
+    } else {
+      els.chatFilterInfoBar.style.display = "none";
+    }
+  }
+
   try {
-    const res = await fetch(`${API_CHATS}/${encodeURIComponent(whatsappId)}`);
+    const res = await fetch(msgUrl);
     const json = await res.json();
     if (!json.status) throw new Error(json.message);
 
@@ -477,7 +640,8 @@ async function submitManualReply() {
 
     // 1. Immediately reload and render the active conversation so the reply bubble is displayed!
     if (currentWhatsappId) {
-      await selectSession(currentWhatsappId);
+      const shouldIgnoreFilters = viewingFullHistory || currentServiceId === "unclassified";
+      await selectSession(currentWhatsappId, shouldIgnoreFilters);
     }
 
     // 2. Refresh sessions list while preserving the active session view
@@ -612,21 +776,111 @@ function formatTime(dateString) {
 }
 
 // Status Filter Tabs
+function updateStatusFilterButtonStyles(status) {
+  if (!els.filterStatusAll || !els.filterStatusUnreplied) return;
+  if (status === "") {
+    els.filterStatusAll.className = "filter-status-btn flex-1 py-1.5 px-2 text-xs font-bold rounded-lg transition-all bg-[#227D53] text-white shadow-xs";
+    els.filterStatusUnreplied.className = "filter-status-btn flex-1 py-1.5 px-2 text-xs font-semibold rounded-lg transition-all bg-white text-slate-600 hover:text-red-700 hover:bg-red-50 border border-slate-200 inline-flex items-center justify-center gap-1.5 relative";
+  } else {
+    els.filterStatusAll.className = "filter-status-btn flex-1 py-1.5 px-2 text-xs font-semibold rounded-lg transition-all bg-white text-slate-600 hover:text-[#227D53] hover:bg-emerald-50 border border-slate-200";
+    els.filterStatusUnreplied.className = "filter-status-btn flex-1 py-1.5 px-2 text-xs font-bold rounded-lg transition-all bg-red-600 text-white shadow-xs inline-flex items-center justify-center gap-1.5 relative";
+  }
+}
+
 function setStatusFilter(status) {
   currentStatusFilter = status;
   currentPage = 1;
   activeSessionId = null;
+  updateStatusFilterButtonStyles(status);
+  updateFilterUiState();
+  fetchSessions();
+}
 
-  if (els.filterStatusAll && els.filterStatusUnreplied) {
-    if (status === "") {
-      els.filterStatusAll.className = "filter-status-btn flex-1 py-1.5 px-2 text-xs font-bold rounded-lg transition-all bg-[#227D53] text-white shadow-xs";
-      els.filterStatusUnreplied.className = "filter-status-btn flex-1 py-1.5 px-2 text-xs font-semibold rounded-lg transition-all bg-white text-slate-600 hover:text-red-700 hover:bg-red-50 border border-slate-200 inline-flex items-center justify-center gap-1.5 relative";
+function applyDateAndServiceFilters() {
+  currentPage = 1;
+  activeSessionId = null;
+  viewingFullHistory = false;
+  updateFilterUiState();
+  fetchSessions();
+}
+
+function applyDatePreset(preset) {
+  const today = new Date();
+  let start = "";
+  let end = "";
+
+  if (preset === "today") {
+    start = toLocalYmd(today);
+    end = start;
+  } else if (preset === "yesterday") {
+    const yest = new Date(today);
+    yest.setDate(today.getDate() - 1);
+    start = toLocalYmd(yest);
+    end = start;
+  } else if (preset === "7days") {
+    const past = new Date(today);
+    past.setDate(today.getDate() - 6);
+    start = toLocalYmd(past);
+    end = toLocalYmd(today);
+  } else if (preset === "30days") {
+    const past = new Date(today);
+    past.setDate(today.getDate() - 29);
+    start = toLocalYmd(past);
+    end = toLocalYmd(today);
+  } else if (preset === "this_month") {
+    const first = new Date(today.getFullYear(), today.getMonth(), 1);
+    start = toLocalYmd(first);
+    end = toLocalYmd(today);
+  } else if (preset === "custom") {
+    if (els.filterStartDate) els.filterStartDate.focus();
+    if (!currentStartDate && !currentEndDate) return;
+  }
+
+  currentStartDate = start;
+  currentEndDate = end;
+  if (els.filterStartDate) els.filterStartDate.value = start;
+  if (els.filterEndDate) els.filterEndDate.value = end;
+  applyDateAndServiceFilters();
+}
+
+function handleManualDateInput(changedField) {
+  let start = els.filterStartDate ? els.filterStartDate.value : "";
+  let end = els.filterEndDate ? els.filterEndDate.value : "";
+
+  if (start && end && start > end) {
+    if (changedField === "start") {
+      end = start;
+      if (els.filterEndDate) els.filterEndDate.value = end;
     } else {
-      els.filterStatusAll.className = "filter-status-btn flex-1 py-1.5 px-2 text-xs font-semibold rounded-lg transition-all bg-white text-slate-600 hover:text-[#227D53] hover:bg-emerald-50 border border-slate-200";
-      els.filterStatusUnreplied.className = "filter-status-btn flex-1 py-1.5 px-2 text-xs font-bold rounded-lg transition-all bg-red-600 text-white shadow-xs inline-flex items-center justify-center gap-1.5 relative";
+      start = end;
+      if (els.filterStartDate) els.filterStartDate.value = start;
     }
   }
 
+  currentStartDate = start;
+  currentEndDate = end;
+  if (els.filterDatePreset) {
+    els.filterDatePreset.value = start || end ? "custom" : "";
+  }
+  applyDateAndServiceFilters();
+}
+
+function resetAllFilters() {
+  if (els.sessionSearch) els.sessionSearch.value = "";
+  currentStatusFilter = "";
+  currentStartDate = "";
+  currentEndDate = "";
+  currentServiceId = "";
+  viewingFullHistory = false;
+  if (els.filterDatePreset) els.filterDatePreset.value = "";
+  if (els.filterStartDate) els.filterStartDate.value = "";
+  if (els.filterEndDate) els.filterEndDate.value = "";
+  if (els.filterService) els.filterService.value = "";
+
+  currentPage = 1;
+  activeSessionId = null;
+  updateStatusFilterButtonStyles("");
+  updateFilterUiState();
   fetchSessions();
 }
 
@@ -635,6 +889,31 @@ if (els.filterStatusAll) {
 }
 if (els.filterStatusUnreplied) {
   els.filterStatusUnreplied.addEventListener("click", () => setStatusFilter("unreplied"));
+}
+if (els.filterDatePreset) {
+  els.filterDatePreset.addEventListener("change", (e) => applyDatePreset(e.target.value));
+}
+if (els.filterStartDate) {
+  els.filterStartDate.addEventListener("change", () => handleManualDateInput("start"));
+}
+if (els.filterEndDate) {
+  els.filterEndDate.addEventListener("change", () => handleManualDateInput("end"));
+}
+if (els.filterService) {
+  els.filterService.addEventListener("change", (e) => {
+    currentServiceId = e.target.value;
+    applyDateAndServiceFilters();
+  });
+}
+if (els.btnResetFilters) {
+  els.btnResetFilters.addEventListener("click", resetAllFilters);
+}
+if (els.btnToggleFullHistory) {
+  els.btnToggleFullHistory.addEventListener("click", () => {
+    if (activeSessionId) {
+      selectSession(activeSessionId, !viewingFullHistory);
+    }
+  });
 }
 
 // Textarea character count & real-time validation
@@ -678,6 +957,8 @@ els.sessionSearch.addEventListener("input", () => {
   clearTimeout(searchTimeout);
   searchTimeout = setTimeout(() => {
     currentPage = 1;
+    activeSessionId = null;
+    updateFilterUiState();
     fetchSessions();
   }, 350);
 });
@@ -703,12 +984,14 @@ els.sessionList.addEventListener("click", (e) => {
 if (els.btnRefreshChat) {
   els.btnRefreshChat.addEventListener("click", () => {
     if (activeSessionId) {
-      selectSession(activeSessionId);
+      selectSession(activeSessionId, viewingFullHistory);
     }
   });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   fetchStats();
+  fetchFilterServices();
+  updateFilterUiState();
   fetchSessions();
 });

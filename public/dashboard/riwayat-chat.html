@@ -104,6 +104,72 @@
           </a>
         </div>
 
+        <!-- Filter Bar: Tanggal & Layanan -->
+        <div class="chat-filter-bar bg-white rounded-2xl shadow-xs border border-slate-200/80 px-4 py-2.5 mt-3 shrink-0 flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-1.5 text-xs font-bold text-slate-600 mr-0.5">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#227D53]"></i>
+            <span>Filter:</span>
+          </div>
+
+          <!-- Preset Rentang Tanggal -->
+          <div class="flex items-center gap-1.5">
+            <label for="filterDatePreset" class="sr-only">Rentang Tanggal</label>
+            <select id="filterDatePreset" title="Pilih rentang tanggal cepat"
+              class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none focus:border-[#227D53] focus:ring-2 focus:ring-[#227D53]/20 transition cursor-pointer">
+              <option value="">Semua Tanggal</option>
+              <option value="today">Hari Ini</option>
+              <option value="yesterday">Kemarin</option>
+              <option value="7days">7 Hari Terakhir</option>
+              <option value="30days">30 Hari Terakhir</option>
+              <option value="this_month">Bulan Ini</option>
+              <option value="custom">Pilih Tanggal...</option>
+            </select>
+          </div>
+
+          <!-- Input Tanggal Mulai & Akhir -->
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1 focus-within:bg-white focus-within:border-[#227D53] focus-within:ring-2 focus-within:ring-[#227D53]/20 transition">
+              <span class="text-[0.7rem] font-semibold text-slate-400">Dari</span>
+              <input type="date" id="filterStartDate" title="Tanggal mulai"
+                class="bg-transparent text-xs font-medium text-slate-700 focus:outline-none cursor-pointer" />
+            </div>
+            <span class="text-xs text-slate-400 font-semibold">—</span>
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1 focus-within:bg-white focus-within:border-[#227D53] focus-within:ring-2 focus-within:ring-[#227D53]/20 transition">
+              <span class="text-[0.7rem] font-semibold text-slate-400">Sampai</span>
+              <input type="date" id="filterEndDate" title="Tanggal akhir"
+                class="bg-transparent text-xs font-medium text-slate-700 focus:outline-none cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Divider -->
+          <div class="hidden lg:block h-5 w-px bg-slate-200 mx-0.5"></div>
+
+          <!-- Filter Layanan -->
+          <div class="flex items-center gap-1.5 flex-1 min-w-[200px] max-w-xs">
+            <span class="text-slate-400 shrink-0" title="Filter berdasarkan layanan">
+              <i data-lucide="tag" class="w-3.5 h-3.5 text-[#227D53]"></i>
+            </span>
+            <label for="filterService" class="sr-only">Filter Layanan</label>
+            <select id="filterService" title="Filter berdasarkan jenis layanan"
+              class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none focus:border-[#227D53] focus:ring-2 focus:ring-[#227D53]/20 transition cursor-pointer truncate">
+              <option value="">Semua Layanan</option>
+            </select>
+          </div>
+
+          <!-- Active Filter Indicator & Reset Button -->
+          <div class="flex items-center gap-2 ml-auto">
+            <span id="activeFilterCountBadge" class="hidden text-[0.7rem] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#13452D] border border-emerald-200">
+              Filter Aktif
+            </span>
+            <button id="btnResetFilters" type="button" style="display:none;"
+              title="Hapus semua filter tanggal, layanan, status, dan pencarian"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 text-xs font-semibold transition cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Dual Pane Layout Container -->
         <div class="chat-layout bg-white rounded-3xl shadow-xs border border-slate-200/80 overflow-hidden mt-3">
 
@@ -211,6 +277,19 @@
                     <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                   </button>
                 </div>
+              </div>
+
+              <!-- Active Conversation Filter Notice Bar -->
+              <div id="chatFilterInfoBar" style="display:none;"
+                class="px-5 py-2 bg-emerald-50/80 border-b border-emerald-200/60 items-center justify-between gap-2 text-xs text-emerald-900 shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                  <i data-lucide="filter" class="w-3.5 h-3.5 text-[#227D53] shrink-0"></i>
+                  <span id="chatFilterInfoText" class="truncate font-medium">Menampilkan pesan sesuai filter</span>
+                </div>
+                <button id="btnToggleFullHistory" type="button"
+                  class="shrink-0 font-bold text-[#13452D] hover:underline cursor-pointer">
+                  Tampilkan semua riwayat
+                </button>
               </div>
 
               <!-- Message Bubbles Scroll Area -->

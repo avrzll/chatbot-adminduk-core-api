@@ -427,7 +427,7 @@ pm2 restart adminduk-core-api
 | `/login` | Halaman login admin |
 | `/dashboard` | Ringkasan statistik & grafik percakapan |
 | `/dashboard/layanan` | Kelola data layanan kependudukan |
-| `/dashboard/chat` | Riwayat chat, filter belum dibalas, & input balasan manual |
+| `/dashboard/chat` | Riwayat chat, filter tanggal/layanan/belum dibalas, & input balasan manual |
 
 ### Endpoint API
 | Kategori | Method | Endpoint | Keterangan |
@@ -444,11 +444,12 @@ pm2 restart adminduk-core-api
 | **Layanan** | `DELETE` | `/api/services/:id` | Hapus layanan *(butuh login)* |
 | **Dashboard** | `GET` | `/api/dashboard/stats` | Angka statistik dashboard & kontak belum dibalas *(butuh login)* |
 | **Dashboard** | `GET` | `/api/dashboard/charts` | Data grafik 7 hari & intent terpopuler *(butuh login)* |
-| **Dashboard** | `GET` | `/api/dashboard/chats` | Daftar sesi chat (mendukung filter `status=unreplied`) *(butuh login)* |
-| **Dashboard** | `GET` | `/api/dashboard/chats/:id` | Detail pesan per nomor WhatsApp *(butuh login)* |
+| **Dashboard** | `GET` | `/api/dashboard/services` | Daftar seluruh layanan untuk dropdown filter chat *(butuh login)* |
+| **Dashboard** | `GET` | `/api/dashboard/chats` | Daftar sesi chat (mendukung filter `status`, `startDate`, `endDate`, `serviceId`) *(butuh login)* |
+| **Dashboard** | `GET` | `/api/dashboard/chats/:id` | Detail pesan per nomor WhatsApp (mendukung filter tanggal & layanan) *(butuh login)* |
 | **Dashboard** | `POST` | `/api/dashboard/chats/:id/reply` | Simpan balasan manual & tandai sudah dibalas *(butuh login)* |
 | **Dashboard** | `GET` | `/api/dashboard/reports` | Ringkasan data laporan *(butuh login)* |
-| **Export** | `GET` | `/api/dashboard/export/chats` | Unduh seluruh riwayat chat dalam format CSV *(butuh login)* |
+| **Export** | `GET` | `/api/dashboard/export/chats` | Unduh riwayat chat dalam format CSV (mendukung filter aktif) *(butuh login)* |
 | **Export** | `GET` | `/api/dashboard/export/services` | Unduh daftar layanan dalam format CSV *(butuh login)* |
 
 ---

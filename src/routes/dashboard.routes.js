@@ -2,6 +2,7 @@ import express from "express";
 import {
   getStats,
   getCharts,
+  getFilterServices,
   getSessions,
   getSessionMessages,
   manualReplyChat,
@@ -14,6 +15,7 @@ const dashboard = express.Router();
 
 dashboard.get("/stats", getStats);
 dashboard.get("/charts", getCharts);
+dashboard.get("/services", getFilterServices);
 dashboard.get("/chats", getSessions);
 dashboard.get("/chats/:id", getSessionMessages);
 dashboard.post("/chats/:id/reply", manualReplyChat);

@@ -97,37 +97,109 @@ export const getChatCharts = async () => {
   };
 };
 
+const STATUS_SQL_MAP = {
+  unreplied: (col) =>
+    `(${col("status")} = 'failed' OR (${col("status")} = 'pending' AND ${col("timestamp")} < DATE_SUB(NOW(), INTERVAL 1 MINUTE)) OR ${col("system_msg")} IS NULL)`,
+  unanswered: (col) =>
+    `(${col("status")} = 'failed' OR (${col("status")} = 'pending' AND ${col("timestamp")} < DATE_SUB(NOW(), INTERVAL 1 MINUTE)) OR ${col("system_msg")} IS NULL)`,
+  replied: (col) =>
+    `(${col("status")} = 'replied' OR (${col("system_msg")} IS NOT NULL AND ${col("system_msg")} != ''))`,
+  failed: (col) => `${col("status")} = 'failed'`,
+  pending: (col) =>
+    `(${col("status")} = 'pending' OR (${col("status")} IS NULL AND ${col("system_msg")} IS NULL))`,
+};
+
+/**
+ * Build SQL WHERE conditions and params for date range and service filters.
+ */
+function buildChatHistoryFilterSql({ alias = "", startDate = "", endDate = "", serviceId = "" }) {
+  const col = (name) => (alias ? `${alias}.${name}` : name);
+  const clauses = [];
+  const params = [];
+
+  if (startDate) {
+    clauses.push(`${col("timestamp")} >= ?`);
+    params.push(`${startDate} 00:00:00`);
+  }
+  if (endDate) {
+    clauses.push(`${col("timestamp")} <= ?`);
+    params.push(`${endDate} 23:59:59`);
+  }
+  if (serviceId === "unclassified") {
+    clauses.push(`${col("service_id")} IS NULL`);
+  } else if (serviceId !== "" && serviceId !== null && serviceId !== undefined) {
+    const numericServiceId = Number(serviceId);
+    if (Number.isInteger(numericServiceId) && numericServiceId > 0) {
+      clauses.push(`${col("service_id")} = ?`);
+      params.push(numericServiceId);
+    }
+  }
+
+  return { clauses, params };
+}
+
+/**
+ * Build SQL condition for chat status filter.
+ */
+function buildStatusConditionSql(alias, status) {
+  const builder = STATUS_SQL_MAP[status];
+  if (!builder) return "";
+  const col = (name) => (alias ? `${alias}.${name}` : name);
+  return builder(col);
+}
+
+/**
+ * Get all services for chat filter dropdown.
+ *
+ * @returns {Promise<Array>}
+ */
+export const getChatFilterServices = async () => {
+  return database.query(
+    `SELECT service_id, service_code, service_name, is_active
+     FROM service
+     ORDER BY service_name ASC`
+  );
+};
+
 /**
  * Get a paginated list of unique chat sessions (one row per WhatsApp ID).
  *
- * @param {{ search?: string, page?: number, limit?: number, status?: string }} options
+ * @param {{ search?: string, page?: number, limit?: number, status?: string, startDate?: string, endDate?: string, serviceId?: string|number }} options
  * @returns {Promise<{ sessions: Array, pagination: Object }>}
  */
-export const getChatSessions = async ({ search = "", page = 1, limit = 10, status = "" }) => {
+export const getChatSessions = async ({
+  search = "",
+  page = 1,
+  limit = 10,
+  status = "",
+  startDate = "",
+  endDate = "",
+  serviceId = "",
+}) => {
   const offset = (page - 1) * limit;
   const searchTerm = `%${search}%`;
 
-  let statusFilterSql = "";
-  if (status === "unreplied" || status === "unanswered") {
-    statusFilterSql = "AND (ch.status = 'failed' OR (ch.status = 'pending' AND ch.timestamp < DATE_SUB(NOW(), INTERVAL 1 MINUTE)) OR ch.system_msg IS NULL)";
-  } else if (status === "replied") {
-    statusFilterSql = "AND (ch.status = 'replied' OR (ch.system_msg IS NOT NULL AND ch.system_msg != ''))";
-  } else if (status === "failed") {
-    statusFilterSql = "AND ch.status = 'failed'";
-  } else if (status === "pending") {
-    statusFilterSql = "AND (ch.status = 'pending' OR (ch.status IS NULL AND ch.system_msg IS NULL))";
-  }
+  const innerFilter = buildChatHistoryFilterSql({ startDate, endDate, serviceId });
+  const innerWhereSql = innerFilter.clauses.length
+    ? `WHERE ${innerFilter.clauses.join(" AND ")}`
+    : "";
+
+  const statusCond = buildStatusConditionSql("ch", status);
+  const statusFilterSql = statusCond ? `AND ${statusCond}` : "";
+
+  const latestSubquery = `
+    SELECT whatsapp_id, MAX(history_id) AS max_id
+    FROM chat_history
+    ${innerWhereSql}
+    GROUP BY whatsapp_id
+  `;
 
   const [countRow] = await database.query(
     `SELECT COUNT(DISTINCT ch.whatsapp_id) AS total
      FROM chat_history ch
-     JOIN (
-       SELECT whatsapp_id, MAX(history_id) AS max_id
-       FROM chat_history
-       GROUP BY whatsapp_id
-     ) latest ON ch.history_id = latest.max_id
+     JOIN (${latestSubquery}) latest ON ch.history_id = latest.max_id
      WHERE ch.whatsapp_id LIKE ? ${statusFilterSql}`,
-    [searchTerm]
+    [...innerFilter.params, searchTerm]
   );
   const total = Number(countRow?.total) || 0;
 
@@ -137,16 +209,12 @@ export const getChatSessions = async ({ search = "", page = 1, limit = 10, statu
             COALESCE(ch.status, IF(ch.system_msg IS NOT NULL AND ch.system_msg != '', 'replied', 'pending')) AS last_status,
             ch.error_msg AS last_error
      FROM chat_history ch
-     JOIN (
-       SELECT whatsapp_id, MAX(history_id) AS max_id
-       FROM chat_history
-       GROUP BY whatsapp_id
-     ) latest ON ch.history_id = latest.max_id
+     JOIN (${latestSubquery}) latest ON ch.history_id = latest.max_id
      LEFT JOIN service s ON ch.service_id = s.service_id
      WHERE ch.whatsapp_id LIKE ? ${statusFilterSql}
      ORDER BY ch.timestamp DESC
      LIMIT ? OFFSET ?`,
-    [searchTerm, limit, offset]
+    [...innerFilter.params, searchTerm, limit, offset]
   );
 
   const [unrepliedRow] = await database.query(`
@@ -182,12 +250,20 @@ export const getChatSessions = async ({ search = "", page = 1, limit = 10, statu
 };
 
 /**
- * Get the full conversation history for a specific WhatsApp ID.
+ * Get the conversation history for a specific WhatsApp ID (optionally filtered by date/service).
  *
  * @param {string} whatsappId
+ * @param {{ startDate?: string, endDate?: string, serviceId?: string|number }} [filters]
  * @returns {Promise<Array>}
  */
-export const getChatSessionMessages = async (whatsappId) => {
+export const getChatSessionMessages = async (
+  whatsappId,
+  { startDate = "", endDate = "", serviceId = "" } = {}
+) => {
+  const filter = buildChatHistoryFilterSql({ alias: "c", startDate, endDate, serviceId });
+  const conditions = ["c.whatsapp_id = ?", ...filter.clauses];
+  const params = [whatsappId, ...filter.params];
+
   return database.query(
     `SELECT c.history_id, c.whatsapp_id, c.user_msg, c.system_msg, c.timestamp,
             COALESCE(c.status, IF(c.system_msg IS NOT NULL AND c.system_msg != '', 'replied', 'pending')) AS status,
@@ -196,9 +272,9 @@ export const getChatSessionMessages = async (whatsappId) => {
             s.service_code, s.service_name
      FROM chat_history c
      LEFT JOIN service s ON c.service_id = s.service_id
-     WHERE c.whatsapp_id = ?
+     WHERE ${conditions.join(" AND ")}
      ORDER BY c.timestamp ASC`,
-    [whatsappId]
+    params
   );
 };
 
@@ -241,13 +317,36 @@ export const getReportData = async () => {
 };
 
 /**
- * Get all chat history records formatted for CSV export.
+ * Get chat history records formatted for CSV export (supports optional filters).
  *
+ * @param {{ search?: string, status?: string, startDate?: string, endDate?: string, serviceId?: string|number }} [filters]
  * @returns {Promise<Array>}
  */
-export const getAllChatHistoryForExport = async () => {
-  return database.query(`
-    SELECT
+export const getAllChatHistoryForExport = async ({
+  search = "",
+  status = "",
+  startDate = "",
+  endDate = "",
+  serviceId = "",
+} = {}) => {
+  const filter = buildChatHistoryFilterSql({ alias: "c", startDate, endDate, serviceId });
+  const conditions = [...filter.clauses];
+  const params = [...filter.params];
+
+  if (search) {
+    conditions.push("c.whatsapp_id LIKE ?");
+    params.push(`%${search}%`);
+  }
+
+  const statusCond = buildStatusConditionSql("c", status);
+  if (statusCond) {
+    conditions.push(statusCond);
+  }
+
+  const whereSql = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  return database.query(
+    `SELECT
       c.history_id AS ID,
       c.whatsapp_id AS WhatsApp_Number,
       c.user_msg AS User_Message,
@@ -260,8 +359,10 @@ export const getAllChatHistoryForExport = async () => {
       s.service_name AS Service_Name
     FROM chat_history c
     LEFT JOIN service s ON c.service_id = s.service_id
-    ORDER BY c.timestamp DESC
-  `);
+    ${whereSql}
+    ORDER BY c.timestamp DESC`,
+    params
+  );
 };
 
 /**

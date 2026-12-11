@@ -110,6 +110,7 @@ Pesan: "${userMessage}"`;
   if (!responseText) {
     return {
       intent: "intent_tidak_dikenali",
+      aiFailed: true,
     };
   }
 

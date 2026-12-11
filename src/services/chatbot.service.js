@@ -108,6 +108,37 @@ Tugas anda:
 4. Langsung berikan jawaban balasan sapaan tanpa kalimat pengantar seperti "Berikut balasan sapaan:".`;
 };
 
+export const DEFAULT_UNRECOGNIZED_REPLY =
+  "Maaf, SICAKEP hanya melayani informasi seputar administrasi kependudukan (KK, KTP-el, IKD, KIA, Akta Kelahiran/Kematian, dan Pindah Datang). Silakan sampaikan pertanyaan terkait dokumen kependudukan Anda atau hubungi instansi terkait sesuai keperluan Anda. 🙏🏻";
+
+/**
+ * Build the AI prompt for politely declining an out-of-scope message
+ * while giving helpful redirection/suggestions.
+ *
+ * @param {string} message - The user's unrecognized / out-of-scope message
+ * @returns {string}
+ */
+export const buildUnrecognizedPrompt = (message) => {
+  const timeGreeting = getTimeBasedGreeting();
+  const timeStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+
+  return `Anda adalah Customer Service SICAKEP (Sistem Chatbot Layanan Administrasi Kependudukan / Dukcapil).
+Waktu saat ini: Pukul ${timeStr} WIB (${timeGreeting}).
+Pesan pengguna berikut berada di luar layanan administrasi kependudukan yang tersedia di SICAKEP:
+"${message}"
+
+Tugas Anda:
+1. Wajib menjawab seluruh respon dalam Bahasa Indonesia yang ramah, sopan, dan natural (boleh awali dengan sapaan waktu "${timeGreeting}" bila cocok).
+2. Sampaikan penolakan dengan sopan bahwa *SICAKEP hanya melayani informasi seputar administrasi kependudukan* (seperti KK, KTP-el, IKD, KIA, Akta Kelahiran/Kematian, dan Pindah Datang).
+3. Berikan saran/arahan yang relevan dengan pertanyaan pengguna:
+   - Jika menanyakan layanan instansi lain (misal: SIM/SKCK -> Satpas Polres/Polsek setempat, STNK/pajak kendaraan -> Samsat, BPJS Kesehatan -> layanan BPJS Kesehatan/Mobile JKN, Paspor -> Kantor Imigrasi, NPWP/pajak -> Kantor Pajak/DJP, dll.), arahkan dengan sopan ke layanan atau instansi terkait tersebut.
+   - Jika pertanyaan masih terlalu umum atau tidak jelas keperluannya (misal: "mau tanya sesuatu"), silakan ajak pengguna menyebutkan dokumen kependudukan apa yang ingin ditanyakan.
+   - Jika topik sama sekali di luar layanan publik (misal: resep masakan, hiburan, soal pelajaran), tolak secara halus tanpa menjawab topik di luar Adminduk dan tawarkan bantuan seputar dokumen kependudukan.
+   - Jika topik masih berkaitan dengan kependudukan tetapi belum tersedia datanya, sarankan menghubungi petugas Dinas Dukcapil setempat atau Mal Pelayanan Publik (MPP).
+4. JANGAN menjawab isi permintaan di luar administrasi kependudukan dan JANGAN mengarang persyaratan atau prosedur.
+5. Buat jawaban ringkas (2–3 kalimat saja). Gunakan format Markdown WhatsApp (*tebal*, _miring_) seperlunya tanpa #heading, tabel, atau kalimat pengantar.`;
+};
+
 /**
  * Build the AI prompt for providing service information based on SOP data.
  *
@@ -147,6 +178,19 @@ export const generateGreetingReply = async (message) => {
   const reply = await generateText(prompt);
   const timeGreeting = getTimeBasedGreeting();
   return reply || `Halo, ${timeGreeting}! Selamat datang di Layanan Kependudukan. Ada yang bisa saya bantu?`;
+};
+
+/**
+ * Generate a polite refusal and redirection reply for unrecognized / out-of-scope intents.
+ * Returns a polite default message if the AI call fails.
+ *
+ * @param {string} message
+ * @returns {Promise<string>}
+ */
+export const generateUnrecognizedReply = async (message) => {
+  const prompt = buildUnrecognizedPrompt(message);
+  const reply = await generateText(prompt);
+  return reply || DEFAULT_UNRECOGNIZED_REPLY;
 };
 
 /**

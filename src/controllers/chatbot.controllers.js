@@ -1,9 +1,11 @@
 import { logger, response, maskWhatsAppId, isGreetingMessage } from "../utils/index.js";
 import { analyzeIntent } from "../services/gemini.service.js";
 import {
+  DEFAULT_UNRECOGNIZED_REPLY,
   getOrCreateFallbackService,
   getServiceByIntentCode,
   generateGreetingReply,
+  generateUnrecognizedReply,
   generateServiceReply,
   createPendingChat,
   markChatAsReplied,
@@ -49,7 +51,7 @@ export const receiveChatMessage = async (req, res) => {
       ? { intent: INTENT_GREETING }
       : await analyzeIntent(message);
 
-    const intentName = intentAnalysis.intent;
+    const { intent: intentName, aiFailed = false } = intentAnalysis;
 
     const isGreeting = intentName === INTENT_GREETING;
     const isUnrecognized = !intentName || intentName === INTENT_UNRECOGNIZED;
@@ -62,7 +64,9 @@ export const receiveChatMessage = async (req, res) => {
       const fallbackService = await getOrCreateFallbackService();
       serviceId = fallbackService.service_id;
     } else if (isUnrecognized) {
-      replyMessage = "Mohon maaf, jawaban dari pesan anda belum ada di data kami";
+      replyMessage = aiFailed
+        ? DEFAULT_UNRECOGNIZED_REPLY
+        : await generateUnrecognizedReply(message);
       const fallbackService = await getOrCreateFallbackService();
       serviceId = fallbackService.service_id;
     } else {
@@ -85,7 +89,7 @@ export const receiveChatMessage = async (req, res) => {
     return response(res, 200, true, "Message analyzed successfully!", {
       message,
       metadata: metadata ?? null,
-      intent_analysis: intentAnalysis,
+      intent_analysis: { intent: intentName || INTENT_UNRECOGNIZED },
       reply: replyMessage,
     });
   } catch (error) {

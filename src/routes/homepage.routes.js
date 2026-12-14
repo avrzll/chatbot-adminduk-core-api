@@ -1,7 +1,8 @@
 import express from "express";
-import { homepageController } from "../controllers/index.js";
+import { homepageController, healthController } from "../controllers/index.js";
 
 const homepage = express.Router();
 homepage.get("/", homepageController);
+homepage.get("/health", healthController);
 
 export { homepage };

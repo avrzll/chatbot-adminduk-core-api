@@ -1,12 +1,48 @@
 import bcrypt from "bcryptjs";
-import database from "../database/connection.js";
+import jwt from "jsonwebtoken";
+import { env } from "../config/index.js";
+import { HttpError } from "../utils/index.js";
+import { findAdminByUsername, createAdmin, updateAdminById } from "../repositories/index.js";
 
-/**
- * Create a new admin account or update the password of an existing admin account.
- *
- * @param {{ username?: string, password: string, adminName?: string|null }} options
- * @returns {Promise<{ action: "created"|"updated", adminId: number, username: string, adminName: string }>}
- */
+const authCookieOptions = {
+  httpOnly: true,
+  secure: env.server.isProduction,
+  maxAge: env.jwt.cookieMaxAgeMs,
+  sameSite: "strict",
+};
+
+export const authenticateAdmin = async ({ username, password }) => {
+  const admin = await findAdminByUsername(username.trim());
+  if (!admin) {
+    throw new HttpError(401, "Username atau password salah");
+  }
+
+  const isMatch = await bcrypt.compare(password, admin.password);
+  if (!isMatch) {
+    throw new HttpError(401, "Username atau password salah");
+  }
+
+  const token = jwt.sign(
+    {
+      admin_id: admin.admin_id,
+      username: admin.username,
+      admin_name: admin.admin_name,
+    },
+    env.jwt.secret,
+    { expiresIn: env.jwt.expiresIn }
+  );
+
+  return {
+    token,
+    cookieOptions: authCookieOptions,
+    admin: {
+      admin_id: admin.admin_id,
+      admin_name: admin.admin_name,
+      username: admin.username,
+    },
+  };
+};
+
 export const upsertAdminAccount = async ({ username = "admin", password, adminName = null }) => {
   const cleanUsername = String(username || "admin").trim();
   if (!cleanUsername) {
@@ -24,27 +60,11 @@ export const upsertAdminAccount = async ({ username = "admin", password, adminNa
     throw new Error("Nama admin maksimal 100 karakter.");
   }
 
-  const hashedPassword = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(password, 10);
+  const existing = await findAdminByUsername(cleanUsername);
 
-  const existingRows = await database.query(
-    "SELECT admin_id, admin_name, username FROM admin WHERE username = ? LIMIT 1",
-    [cleanUsername]
-  );
-
-  if (existingRows && existingRows.length > 0) {
-    const existing = existingRows[0];
-    if (cleanName) {
-      await database.query(
-        "UPDATE admin SET password = ?, admin_name = ? WHERE admin_id = ?",
-        [hashedPassword, cleanName, existing.admin_id]
-      );
-    } else {
-      await database.query(
-        "UPDATE admin SET password = ? WHERE admin_id = ?",
-        [hashedPassword, existing.admin_id]
-      );
-    }
-
+  if (existing) {
+    await updateAdminById(existing.admin_id, { passwordHash, adminName: cleanName });
     return {
       action: "updated",
       adminId: existing.admin_id,
@@ -54,14 +74,11 @@ export const upsertAdminAccount = async ({ username = "admin", password, adminNa
   }
 
   const displayName = cleanName || (cleanUsername === "admin" ? "Admin SICAKEP" : cleanUsername);
-  const result = await database.query(
-    "INSERT INTO admin (admin_name, username, password) VALUES (?, ?, ?)",
-    [displayName, cleanUsername, hashedPassword]
-  );
+  const adminId = await createAdmin({ adminName: displayName, username: cleanUsername, passwordHash });
 
   return {
     action: "created",
-    adminId: result.insertId,
+    adminId,
     username: cleanUsername,
     adminName: displayName,
   };

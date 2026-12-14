@@ -1,10 +1,10 @@
 import mysql from "mysql2";
-import { config } from "../config/config.js";
+import { env } from "../config/index.js";
 import { logger, stringify } from "../utils/index.js";
 
 class Database {
   constructor() {
-    this.pool = mysql.createPool({ ...config.database });
+    this.pool = this._createPool();
 
     this.pool.getConnection((err, connection) => {
       if (err) {
@@ -19,14 +19,18 @@ class Database {
       logger.error(`Database pool error: ${err.message}`);
       if (err.code === "PROTOCOL_CONNECTION_LOST") {
         logger.warn("Reconnecting database...");
-        this._createPool();
+        this.pool = this._createPool();
+        logger.info("Database reconnected");
       }
     });
   }
 
   _createPool() {
-    this.pool = mysql.createPool({ ...config.database });
-    logger.info("Database reconnected");
+    return mysql.createPool({ ...env.database });
+  }
+
+  async ping() {
+    await this.query("SELECT 1");
   }
 
   query(sql, params = []) {
@@ -49,5 +53,4 @@ class Database {
   }
 }
 
-const database = new Database();
-export default database;
+export default new Database();

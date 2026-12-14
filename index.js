@@ -173,26 +173,16 @@ if (cliArgs.noServer && cliArgs.password === null) {
 
 const validatedCliPort = cliArgs.port !== null ? parseValidPort(cliArgs.port, "argumen CLI") : null;
 
-const { config } = await import("./src/config/index.js");
-
-const envPort =
-  config.server.port !== undefined && String(config.server.port).trim() !== ""
-    ? config.server.port
-    : null;
-
-const PORT =
-  validatedCliPort ??
-  (envPort !== null ? parseValidPort(envPort, "PORT di .env") : 9642);
-
-config.server.port = PORT;
+const { env } = await import("./src/config/index.js");
+const serverPort = validatedCliPort ?? env.server.port;
 
 const { logger } = await import("./src/utils/index.js");
 
 if (cliArgs.password !== null) {
   try {
-    const { upsertAdminAccount } = await import("./src/services/auth.service.js");
+    const { upsertAdminAccount } = await import("./src/services/index.js");
     const result = await upsertAdminAccount({
-      username: cliArgs.username || "admin",
+      username: cliArgs.username ?? "admin",
       password: cliArgs.password,
       adminName: cliArgs.name,
     });
@@ -214,9 +204,9 @@ if (cliArgs.password !== null) {
 
 const { default: app } = await import("./src/app.js");
 
-app.listen(PORT, () => {
-  logger.info(`Server running at: http://localhost:${PORT}`);
+app.listen(serverPort, () => {
+  logger.info(`Server running at: http://localhost:${serverPort}`);
   if (validatedCliPort !== null) {
-    logger.info(`Port diubah melalui argumen CLI menjadi ${PORT}`);
+    logger.info(`Port diubah melalui argumen CLI menjadi ${serverPort}`);
   }
 });

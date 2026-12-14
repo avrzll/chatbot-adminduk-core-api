@@ -1,12 +1,25 @@
-/* =====================================================================
-   SICAKEP — sidebar.js
-   Builds the sidebar HTML (Tailwind + Lucide), handles:
-   • Collapse / minimise toggle
-   • Active nav highlighting
-   • Logout confirmation modal
-   • Mobile hamburger menu
-   • Admin profile from API
-   ===================================================================== */
+window.escapeHtml = (str) => {
+  if (!str) return "";
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+};
+
+if (!window.__sicakepFetchPatched) {
+  window.__sicakepFetchPatched = true;
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const res = await originalFetch(...args);
+    if (res.status === 401) {
+      const reqUrl = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+      if (!reqUrl.includes('/api/auth/login') && window.location.pathname !== '/login') {
+        window.location.replace('/login');
+      }
+    }
+    return res;
+  };
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const container = document.getElementById('sidebar-container');
   if (!container) return;
@@ -25,7 +38,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const navClass = (path) => isActive(path) ? navActiveClass : navInactiveClass;
 
-  /* ─── Icons (Lucide-style inline SVG) ───────────────────────────── */
   const icons = {
     dashboard: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
     service: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>`,
@@ -35,13 +47,11 @@ document.addEventListener('DOMContentLoaded', () => {
     chevron: `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-green-200/80 transition-transform duration-300" id="sidebarChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`,
   };
 
-  /* ─── Sidebar HTML ───────────────────────────────────────────────── */
   const sidebarHtml = `
     <aside class="sidebar flex flex-col fixed top-0 left-0 bottom-0 z-50 overflow-hidden"
            id="sidebar"
            style="background: linear-gradient(180deg, #13452D 0%, #165337 50%, #227D53 100%);">
 
-      <!-- Brand / Toggle (Clean text without icon) -->
       <div id="sidebarBrand" class="sidebar-brand flex items-center justify-between px-5 py-5 cursor-pointer border-b border-white/10 hover:bg-white/5 transition-colors duration-200 select-none" title="Toggle Sidebar">
         <div class="brand-info overflow-hidden">
           <div class="text-xl font-extrabold text-white tracking-tight leading-none">SICAKEP</div>
@@ -50,7 +60,6 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="ml-auto">${icons.chevron}</div>
       </div>
 
-      <!-- Navigation -->
       <nav class="sidebar-nav flex-1 px-3 py-5 flex flex-col gap-1.5 overflow-y-auto">
         <p class="sidebar-section-title nav-text text-[0.65rem] font-bold text-green-300/60 uppercase tracking-widest px-3 mb-1">Menu Utama</p>
 
@@ -75,7 +84,6 @@ document.addEventListener('DOMContentLoaded', () => {
         </a>
       </nav>
 
-      <!-- Footer / Logout (White text, "Logout") -->
       <div class="sidebar-footer px-3 py-4 border-t border-white/10">
         <a href="#" class="logout nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white hover:bg-white/15 transition-all duration-200">
           ${icons.logout}
@@ -91,7 +99,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const brandBtn = document.getElementById('sidebarBrand');
   const chevron = document.getElementById('sidebarChevron');
 
-  /* ── Collapse state ─────────────────────────────────────────── */
   const applyMinimized = (minimized) => {
     if (minimized) {
       sidebar.classList.add('minimized');
@@ -113,7 +120,6 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.setItem('sidebar-minimized', next);
   });
 
-  /* ── Logout Modal ───────────────────────────────────────────── */
   const logoutBtn = container.querySelector('.logout');
   if (logoutBtn) {
     logoutBtn.addEventListener('click', (e) => {
@@ -168,7 +174,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  /* ── Admin Profile ──────────────────────────────────────────── */
   async function loadAdminProfile() {
     try {
       const res = await fetch('/api/auth/me');
@@ -184,7 +189,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch { /* silent */ }
   }
 
-  /* ── Mobile Hamburger ───────────────────────────────────────── */
   function setupMobileMenu() {
     const topbar = document.querySelector('.topbar');
     if (!topbar) return;
@@ -240,47 +244,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Fetch unreplied count to display in sidebar badge
-    window.updateSidebarUnrepliedCount = async function (explicitCount) {
-      const badge = document.getElementById('sidebarUnrepliedBadge');
-      const countEl = document.getElementById('sidebarUnrepliedCount');
-      if (!badge || !countEl) return;
+  function renderUnrepliedBadge(rawCount) {
+    const badge = document.getElementById('sidebarUnrepliedBadge');
+    const countEl = document.getElementById('sidebarUnrepliedCount');
+    if (!badge || !countEl) return;
 
-      if (explicitCount !== undefined && explicitCount !== null) {
-        const count = Number(explicitCount) || 0;
-        if (count > 0) {
-          countEl.textContent = count;
-          badge.classList.remove('hidden');
-          badge.classList.add('inline-flex');
-        } else {
-          badge.classList.add('hidden');
-          badge.classList.remove('inline-flex');
-        }
-        return;
+    const count = Number(rawCount) || 0;
+    if (count > 0) {
+      countEl.textContent = count;
+      badge.classList.remove('hidden');
+      badge.classList.add('inline-flex');
+    } else {
+      badge.classList.add('hidden');
+      badge.classList.remove('inline-flex');
+    }
+  }
+
+  window.updateSidebarUnrepliedCount = async function (explicitCount) {
+    if (explicitCount !== undefined && explicitCount !== null) {
+      renderUnrepliedBadge(explicitCount);
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/dashboard/stats');
+      const json = await res.json();
+      if (json.status && json.data) {
+        renderUnrepliedBadge(json.data.unrepliedContacts || 0);
       }
-
-      try {
-        const res = await fetch('/api/dashboard/stats');
-        const json = await res.json();
-        if (json.status && json.data) {
-          const count = json.data.unrepliedContacts || 0;
-            if (count > 0) {
-              countEl.textContent = count;
-              badge.classList.remove('hidden');
-              badge.classList.add('inline-flex');
-            } else {
-              badge.classList.add('hidden');
-              badge.classList.remove('inline-flex');
-            }
-          }
-        } catch (_) { }
+    } catch { /* silent */ }
   };
 
-    window.addEventListener('unreplied-count-updated', (e) => {
-      window.updateSidebarUnrepliedCount(e.detail?.count);
-    });
-
-    loadAdminProfile();
-    setupMobileMenu();
-    window.updateSidebarUnrepliedCount();
+  window.addEventListener('unreplied-count-updated', (e) => {
+    window.updateSidebarUnrepliedCount(e.detail?.count);
   });
+
+  loadAdminProfile();
+  setupMobileMenu();
+  window.updateSidebarUnrepliedCount();
+});

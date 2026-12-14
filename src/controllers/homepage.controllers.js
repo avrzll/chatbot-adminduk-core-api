@@ -1,9 +1,14 @@
+import { getSystemHealth } from "../services/index.js";
 import { response } from "../utils/index.js";
 
-export const homepageController = (req, res) => {
-  response(res, 200, true, "Welcome", {
-    version: "1.0.0",
-    description:
-      "This is a sample homepage controller for a express backend starter.",
-  });
+export const homepageController = (_req, res) => {
+  return res.redirect("/dashboard");
+};
+
+export const healthController = async (_req, res) => {
+  const { healthy, payload } = await getSystemHealth();
+  if (healthy) {
+    return response(res, 200, true, "Server sehat", payload);
+  }
+  return response(res, 503, false, "Layanan tidak sehat: koneksi database bermasalah", payload);
 };

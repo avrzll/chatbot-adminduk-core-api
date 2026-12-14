@@ -1,2 +1,1 @@
-export * from "./config.js";
-export * from "./gemini-models.js";
+export { env, config } from "./env.js";

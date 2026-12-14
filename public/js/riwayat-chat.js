@@ -62,10 +62,6 @@ const els = {
   toastIcon: document.getElementById("toastIcon"),
 };
 
-/**
- * Update the unreplied badge count and blinking red dot in the status filter tab
- * and synchronize with the sidebar navigation badge.
- */
 function updateUnrepliedBadge(count) {
   const total = Number(count) || 0;
   if (els.unrepliedBadge && els.unrepliedCountText) {
@@ -79,15 +75,11 @@ function updateUnrepliedBadge(count) {
     }
   }
 
-  // Synchronize immediately to the sidebar badge
   if (typeof window.updateSidebarUnrepliedCount === "function") {
     window.updateSidebarUnrepliedCount(total);
   }
 }
 
-/**
- * Fetch top summary stats for chat dashboard
- */
 async function fetchStats() {
   try {
     const res = await fetch(API_STATS);
@@ -104,9 +96,6 @@ async function fetchStats() {
   }
 }
 
-/**
- * Format a Date object as local YYYY-MM-DD for date input values.
- */
 function toLocalYmd(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -114,18 +103,12 @@ function toLocalYmd(date) {
   return `${y}-${m}-${d}`;
 }
 
-/**
- * Format YYYY-MM-DD as DD/MM/YYYY for UI display.
- */
 function formatDisplayDate(ymd) {
   if (!ymd || !ymd.includes("-")) return ymd;
   const [y, m, d] = ymd.split("-");
   return `${d}/${m}/${y}`;
 }
 
-/**
- * Build URLSearchParams for active search/status/date/service filters.
- */
 function buildFilterQueryParams({ includePagination = false } = {}) {
   const params = new URLSearchParams();
   if (includePagination) {
@@ -141,9 +124,6 @@ function buildFilterQueryParams({ includePagination = false } = {}) {
   return params;
 }
 
-/**
- * Synchronize filter badge, reset button visibility, and CSV export link.
- */
 function updateFilterUiState() {
   const search = els.sessionSearch ? els.sessionSearch.value.trim() : "";
   let activeCount = 0;
@@ -175,9 +155,6 @@ function updateFilterUiState() {
   }
 }
 
-/**
- * Fetch available services to populate the service filter dropdown.
- */
 async function fetchFilterServices() {
   if (!els.filterService) return;
   try {
@@ -199,10 +176,6 @@ async function fetchFilterServices() {
   }
 }
 
-/**
- * Fetch list of chat sessions (grouped by WhatsApp ID)
- * @param {boolean} [preserveActive=false] If true, keep current active session without auto-switching
- */
 async function fetchSessions(preserveActive = false) {
   const params = buildFilterQueryParams({ includePagination: true });
 
@@ -229,12 +202,10 @@ async function fetchSessions(preserveActive = false) {
     renderSessions(sessions);
     renderPagination(pagination);
 
-    // If preserveActive is true and we already have an active conversation open, keep it!
     if (preserveActive && activeSessionId) {
       return;
     }
 
-    // Auto-select first session if none is selected or previous active is not in the list
     if (sessions.length > 0) {
       const isCurrentActiveVisible = sessions.some((s) => s.whatsapp_id === activeSessionId);
       if (!activeSessionId || !isCurrentActiveVisible) {
@@ -252,9 +223,6 @@ async function fetchSessions(preserveActive = false) {
   }
 }
 
-/**
- * Render the session list cards in the left pane
- */
 function renderSessions(sessions) {
   if (!sessions.length) {
     els.sessionList.innerHTML = '<div class="text-center py-10 text-slate-400 text-xs font-medium">Tidak ada obrolan ditemukan</div>';
@@ -295,24 +263,16 @@ function renderSessions(sessions) {
     .join("");
 }
 
-/**
- * Render pagination controls for session list
- */
 function renderPagination({ page, totalPages }) {
   els.sessionPageInfo.textContent = `Halaman ${page} dari ${totalPages || 1}`;
   els.btnPrevSession.disabled = page <= 1;
   els.btnNextSession.disabled = page >= totalPages || totalPages === 0;
 }
 
-/**
- * Select and load message history for a specific WhatsApp ID.
- * When date/service filters are active, only matching messages are shown unless ignoreFilters=true.
- */
 async function selectSession(whatsappId, ignoreFilters = false) {
   activeSessionId = whatsappId;
   viewingFullHistory = ignoreFilters;
 
-  // Highlight active session card in the left list
   document.querySelectorAll(".session-card").forEach((card) => {
     if (card.dataset.id === whatsappId) {
       card.classList.add("border-[#227D53]", "bg-emerald-50/80", "shadow-xs");
@@ -345,7 +305,6 @@ async function selectSession(whatsappId, ignoreFilters = false) {
     ? `${API_CHATS}/${encodeURIComponent(whatsappId)}?${msgQuery}`
     : `${API_CHATS}/${encodeURIComponent(whatsappId)}`;
 
-  // Update the filter info banner above messages
   if (els.chatFilterInfoBar) {
     if (hasDetailFilter) {
       els.chatFilterInfoBar.style.display = "flex";
@@ -393,20 +352,17 @@ async function selectSession(whatsappId, ignoreFilters = false) {
     const messages = json.data || [];
     activeSessionMessages = messages;
 
-    // Check if conversation has any unreplied messages
     const unrepliedList = activeSessionMessages.filter(
       (m) => m.status === "failed" || m.status === "pending" || !m.system_msg || String(m.system_msg).trim() === ""
     );
     const hasUnreplied = unrepliedList.length > 0;
 
-    // Toggle the single warning banner at the bottom
     if (hasUnreplied) {
       if (els.unrepliedBanner) els.unrepliedBanner.style.display = "flex";
     } else {
       if (els.unrepliedBanner) els.unrepliedBanner.style.display = "none";
     }
 
-    // Set last active intent info in header
     if (messages.length > 0) {
       const lastMsg = messages[messages.length - 1];
       const intentName = lastMsg.service_name || lastMsg.service_code || "Tidak Dikenali";
@@ -422,9 +378,6 @@ async function selectSession(whatsappId, ignoreFilters = false) {
   }
 }
 
-/**
- * Render stream of user & bot message bubbles with date dividers
- */
 function renderMessages(messages) {
   if (!messages || !messages.length) {
     els.chatMessagesArea.innerHTML = '<div class="text-center py-16 text-slate-400 text-sm">Belum ada obrolan dalam sesi ini</div>';
@@ -438,7 +391,6 @@ function renderMessages(messages) {
     const msgDate = new Date(msg.timestamp);
     const dateDividerStr = formatDateDivider(msgDate);
 
-    // Insert date divider pill if starting a new day
     if (dateDividerStr && dateDividerStr !== lastDateStr) {
       html += `
         <div class="flex items-center justify-center my-3">
@@ -449,7 +401,6 @@ function renderMessages(messages) {
 
     const timeStr = formatClockTime(msgDate);
 
-    // 1. User message bubble
     if (msg.user_msg) {
       html += `
         <div class="flex justify-end w-full">
@@ -463,7 +414,6 @@ function renderMessages(messages) {
         </div>`;
     }
 
-    // 2. Bot system message bubble or failed/pending notices
     const hasSystemMsg = msg.system_msg && String(msg.system_msg).trim() !== "";
     const msgStatus = msg.status || (hasSystemMsg ? "replied" : "pending");
 
@@ -534,15 +484,11 @@ function renderMessages(messages) {
 
   els.chatMessagesArea.innerHTML = html;
 
-  // Auto-scroll to bottom of conversation
   setTimeout(() => {
     els.chatMessagesArea.scrollTop = els.chatMessagesArea.scrollHeight;
   }, 50);
 }
 
-/**
- * Open the manual reply modal dialog
- */
 function openManualReplyModal(historyId = null, userMsg = "") {
   modalTargetHistoryId = historyId || null;
   modalTargetWhatsappId = activeSessionId;
@@ -566,7 +512,6 @@ function openManualReplyModal(historyId = null, userMsg = "") {
     els.modalUserMsgPreview.textContent = userMsg ? userMsg : "(Pesan pemohon tidak tersedia)";
   }
 
-  // Reset textarea & validation state
   if (els.manualReplyText) {
     els.manualReplyText.value = "";
     els.manualReplyText.classList.remove("border-red-500", "ring-2", "ring-red-200");
@@ -586,9 +531,6 @@ function openManualReplyModal(historyId = null, userMsg = "") {
   if (window.lucide) lucide.createIcons();
 }
 
-/**
- * Close the manual reply modal dialog
- */
 function closeManualReplyModal() {
   if (els.modalManualReply) {
     els.modalManualReply.classList.add("hidden");
@@ -598,13 +540,9 @@ function closeManualReplyModal() {
   modalTargetWhatsappId = null;
 }
 
-/**
- * Submit manual reply to database and mark chat as replied
- */
 async function submitManualReply() {
   const replyMessage = els.manualReplyText ? els.manualReplyText.value.trim() : "";
 
-  // Strict validation: user must fill reply before marking as replied
   if (!replyMessage) {
     if (els.replyValidationMsg) els.replyValidationMsg.classList.remove("hidden");
     if (els.manualReplyText) {
@@ -638,19 +576,14 @@ async function submitManualReply() {
     closeManualReplyModal();
     showToast("Balasan manual berhasil dicatat di database & status ditandai telah dibalas!", "success");
 
-    // 1. Immediately reload and render the active conversation so the reply bubble is displayed!
     if (currentWhatsappId) {
       const shouldIgnoreFilters = viewingFullHistory || currentServiceId === "unclassified";
       await selectSession(currentWhatsappId, shouldIgnoreFilters);
     }
 
-    // 2. Refresh sessions list while preserving the active session view
     await fetchSessions(true);
-
-    // 3. Update stats and badges
     await fetchStats();
 
-    // 4. Update sidebar badge
     if (typeof window.updateSidebarUnrepliedCount === "function") {
       window.updateSidebarUnrepliedCount();
     }
@@ -665,9 +598,6 @@ async function submitManualReply() {
   }
 }
 
-/**
- * Toast notification helper
- */
 function showToast(msg, type = "success") {
   if (!els.toastAlert) return;
   if (els.toastMsg) els.toastMsg.textContent = msg;
@@ -686,37 +616,19 @@ function showToast(msg, type = "success") {
   }, 4000);
 }
 
-/**
- * Format WhatsApp style markdown (*bold*, _italic_, ~strike~)
- */
 function parseWhatsAppMarkdown(text) {
   if (!text) return "";
   let escaped = escapeHtml(text);
 
-  // Bold *text*
   escaped = escaped.replace(/\*(.*?)\*/g, "<strong>$1</strong>");
-
-  // Italic _text_
   escaped = escaped.replace(/_(.*?)_/g, "<em>$1</em>");
-
-  // Strikethrough ~text~
   escaped = escaped.replace(/~(.*?)~/g, "<del>$1</del>");
-
-  // Line breaks
   escaped = escaped.replace(/\n/g, "<br>");
 
   return escaped;
 }
 
-/**
- * Helpers & Formatting
- */
-function escapeHtml(str) {
-  if (!str) return "";
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
-}
+const escapeHtml = window.escapeHtml;
 
 function getAvatarLetters(phone) {
   if (!phone) return "WA";
@@ -775,7 +687,6 @@ function formatTime(dateString) {
   return `${day}/${month} ${formatClockTime(date)}`;
 }
 
-// Status Filter Tabs
 function updateStatusFilterButtonStyles(status) {
   if (!els.filterStatusAll || !els.filterStatusUnreplied) return;
   if (status === "") {
@@ -916,7 +827,6 @@ if (els.btnToggleFullHistory) {
   });
 }
 
-// Textarea character count & real-time validation
 if (els.manualReplyText) {
   els.manualReplyText.addEventListener("input", () => {
     const text = els.manualReplyText.value.trim();
@@ -933,7 +843,6 @@ if (els.manualReplyText) {
   });
 }
 
-// Single trigger: button in the unreplied warning banner
 if (els.btnBannerMarkReplied) {
   els.btnBannerMarkReplied.addEventListener("click", () => openManualReplyModal());
 }
@@ -952,7 +861,6 @@ if (els.modalManualReply) {
   });
 }
 
-// Event Listeners for Session Search and Pagination
 els.sessionSearch.addEventListener("input", () => {
   clearTimeout(searchTimeout);
   searchTimeout = setTimeout(() => {

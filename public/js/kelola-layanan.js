@@ -243,11 +243,7 @@ async function submitForm(e) {
   }
 }
 
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
-}
+const escapeHtml = window.escapeHtml;
 
 els.btnAdd.addEventListener("click", openAddForm);
 els.serviceForm.addEventListener("submit", submitForm);

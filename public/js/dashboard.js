@@ -25,10 +25,8 @@ async function renderCharts() {
 
     const { trends, intents } = json.data;
 
-    // 1. Line Chart (Chat Volume Trend)
     const trendCtx = document.getElementById("chatTrendChart").getContext("2d");
-    
-    // Add emerald gradient
+
     const trendGradient = trendCtx.createLinearGradient(0, 0, 0, 300);
     trendGradient.addColorStop(0, "rgba(34, 125, 83, 0.35)");
     trendGradient.addColorStop(0.8, "rgba(95, 189, 146, 0.05)");
@@ -90,7 +88,6 @@ async function renderCharts() {
       },
     });
 
-    // 2. Horizontal Bar Chart (Intent Popularity)
     const intentCtx = document.getElementById("intentPopularityChart").getContext("2d");
     new Chart(intentCtx, {
       type: "bar",
@@ -147,7 +144,6 @@ async function renderCharts() {
   }
 }
 
-// Utility: Format Date string to ID format (e.g. "27 Agt")
 function formatDate(dateString) {
   const date = new Date(dateString);
   const options = { day: "numeric", month: "short" };

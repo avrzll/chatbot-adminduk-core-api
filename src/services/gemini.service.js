@@ -1,38 +1,11 @@
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
+import { env } from "../config/index.js";
+import { buildIntentAnalysisPrompt } from "../prompts/index.js";
 import { logger } from "../utils/index.js";
-import { config } from "../config/index.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const DEFAULT_INTENT = "intent_tidak_dikenali";
 
-// Load valid intents from the data file at startup
-const intentsFilePath = path.join(__dirname, "../database/intents.json");
-let validIntents = [];
-try {
-  validIntents = JSON.parse(fs.readFileSync(intentsFilePath, "utf-8"));
-} catch (err) {
-  logger.error(`Failed to load intents.json: ${err.message}`);
-  validIntents = ["intent_tidak_dikenali"];
-}
-
-/**
- * Generate text using the 9router API endpoint.
- * 9router manages model failover and routing automatically.
- *
- * Method: POST
- * URL: http://localhost:20128/v1/chat/completions
- * Headers: Authorization: Bearer <api_key>, Content-Type: application/json
- * Body: { model: "gemini-combo", messages: [{ role: "user", content: prompt }], stream: false }
- *
- * @param {string} prompt
- * @returns {Promise<string|null>} Generated text, or null if generation failed
- */
 export const generateText = async (prompt) => {
-  let url = config.ninerouter?.url;
-  const apiKey = config.ninerouter?.apiKey;
-  const model = config.ninerouter?.model;
+  const { url, apiKey, model } = env.ninerouter;
 
   const headers = {
     "Content-Type": "application/json",
@@ -47,12 +20,7 @@ export const generateText = async (prompt) => {
       headers,
       body: JSON.stringify({
         model,
-        messages: [
-          {
-            role: "user",
-            content: prompt,
-          },
-        ],
+        messages: [{ role: "user", content: prompt }],
         stream: false,
       }),
     });
@@ -82,34 +50,13 @@ export const generateText = async (prompt) => {
   }
 };
 
-/**
- * Analyze the user's message to extract the most relevant intent.
- *
- * @param {string} userMessage
- * @returns {Promise<{ intent: string, confidence: number, reason: string }>}
- */
 export const analyzeIntent = async (userMessage) => {
-  const prompt = `Analisis intent dari pesan kependudukan berikut.
-
-Daftar Intent valid:
-${validIntents.join(", ")}
-
-Aturan:
-1. Pilih intent paling relevan dari daftar di atas. Jika tidak ada yang cocok, gunakan "intent_tidak_dikenali".
-2. HANYA kembalikan JSON valid sesuai format di bawah tanpa teks tambahan apapun.
-
-Format JSON Output:
-{
-  "intent": "nama_intent"
-}
-
-Pesan: "${userMessage}"`;
-
+  const prompt = buildIntentAnalysisPrompt(userMessage);
   const responseText = await generateText(prompt);
 
   if (!responseText) {
     return {
-      intent: "intent_tidak_dikenali",
+      intent: DEFAULT_INTENT,
       aiFailed: true,
     };
   }
@@ -117,29 +64,18 @@ Pesan: "${userMessage}"`;
   return parseIntentResponse(responseText);
 };
 
-/**
- * Parse and validate the JSON intent response from the AI model.
- *
- * @param {string} responseText
- * @returns {{ intent: string, confidence: number, reason: string }}
- */
-const parseIntentResponse = (responseText) => {
-  const defaults = {
-    intent: "intent_tidak_dikenali",
-  };
-
+function parseIntentResponse(responseText) {
   try {
     const jsonMatch = responseText.match(/\{[\s\S]*\}/);
     const raw = jsonMatch ? jsonMatch[0] : responseText;
     const result = JSON.parse(raw);
 
     return {
-      intent: result.intent || defaults.intent,
+      intent: result.intent || DEFAULT_INTENT,
     };
   } catch (err) {
     logger.error(`Failed to parse intent response: ${err.message}`);
     logger.error(`Raw response: ${responseText}`);
-    return defaults;
+    return { intent: DEFAULT_INTENT };
   }
-};
-
+}

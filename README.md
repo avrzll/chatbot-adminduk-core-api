@@ -432,7 +432,8 @@ pm2 restart adminduk-core-api
 ### Endpoint API
 | Kategori | Method | Endpoint | Keterangan |
 | :--- | :--- | :--- | :--- |
-| **Publik** | `GET` | `/` | Cek status API berjalan |
+| **Publik** | `GET` | `/` | Redirect ke `/dashboard` (atau `/login` bila belum login) |
+| **Publik** | `GET` | `/health` | Cek kesehatan web & koneksi database (`200` / `503`) |
 | **Publik** | `POST` | `/chatbot/messages` | Terima pesan masuk & kirim balasan AI |
 | **Auth** | `POST` | `/api/auth/login` | Login admin (set cookie JWT) |
 | **Auth** | `POST` | `/api/auth/logout` | Logout admin |
@@ -464,13 +465,15 @@ adminduk-core-api/
 ├── public/                  # Tampilan web frontend (Login & Dashboard Admin)
 └── src/
     ├── app.js               # Pengaturan Express, middleware, dan rute utama
-    ├── config/              # Pembacaan konfigurasi dari .env
+    ├── config/              # Sentralisasi, validasi & default konfigurasi .env (env.js)
     ├── database/            # Koneksi MySQL & daftar intent chatbot (intents.json)
     ├── middleware/          # Pengecekan login JWT (auth.middleware.js)
+    ├── prompts/             # Kumpulan system prompt & template respons AI/LLM
+    ├── repositories/        # Layer query database (admin, service, chat_history)
     ├── routes/              # Definisi alamat URL API
     ├── controllers/         # Validasi request & pengiriman response HTTP
-    ├── services/            # Logika utama (AI, chatbot, layanan, dashboard)
-    └── utils/               # Fungsi pembantu (logger, format CSV, masking nomor WA)
+    ├── services/            # Aturan & logika bisnis (AI, chatbot, layanan, dashboard)
+    └── utils/               # Pure utilities (logger, pagination, CSV, masking nomor WA)
 ```
 
 ---
